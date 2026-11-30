@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Img } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 
@@ -79,7 +80,8 @@ export function Gallery({ images, alt, onBack }) {
           ))}
         </div>
       )}
-      {zoom != null && <Lightbox images={images} alt={alt} start={zoom} onClose={(i) => { setZoom(null); c.goTo(i, true); }} />}
+      {/* La vista ampliada se monta en <body> para quedar por encima de todo (barra, texto y foto fija) */}
+      {zoom != null && createPortal(<Lightbox images={images} alt={alt} start={zoom} onClose={(i) => { setZoom(null); c.goTo(i, true); }} />, document.body)}
     </div>
   );
 }
