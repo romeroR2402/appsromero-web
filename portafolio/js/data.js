@@ -9,7 +9,7 @@ const PERFIL = {
   iniciales: "JC",
   titulo: "Diseñador UX/UI | Interfaces web y prototipado con IA",
   // Frases que se escriben solas en la portada
-  roles: ["Interfaces web claras", "Prototipos funcionales con IA", "Front-end listo para desarrollo", "Experiencia de usuario"],
+  roles: ["Interfaces web claras", "Prototipos funcionales con IA", "Diseño listo para desarrollo", "Experiencia de usuario"],
   ubicacion: "Ciudad de México, México",
   puesto: "Diseñador UX/UI en Multiapoyo – Casa de Empeño",
   formacion: "Licenciado en Diseño Publicitario",
@@ -25,7 +25,7 @@ const PERFIL = {
 
   sobreMi: [
     "Diseño experiencias digitales claras, fáciles de usar y listas para desarrollarse. Combino más de 10 años de experiencia en diseño web con inteligencia artificial para pasar de la idea al prototipo funcional en menos tiempo.",
-    "He trabajado con dependencias de gobierno, despachos y empresas privadas en todo el proceso: experiencia de usuario, diseño de interfaces, front-end, identidad visual y automatización.",
+    "He trabajado con dependencias de gobierno, despachos y empresas privadas en todo el proceso: experiencia de usuario, diseño de interfaces, identidad visual y automatización.",
   ],
 
   // ☎️ Contacto (los mismos datos que usa www.appsromero.com)
@@ -46,10 +46,10 @@ const PERFIL = {
 const SERVICIOS = [
   { icono: "◎", titulo: "Diseño UX/UI", texto: "Flujos de usuario, diseño de interfaces y consistencia visual." },
   { icono: "✦", titulo: "Prototipado con IA", texto: "Uso Claude para crear prototipos funcionales, validar ideas rápido y acelerar entregas." },
-  { icono: "</>", titulo: "Front-end", texto: "HTML5, CSS, JavaScript, Bootstrap y Angular." },
   { icono: "▦", titulo: "Plataformas", texto: "WordPress, Moodle e intranets corporativas." },
   { icono: "⟳", titulo: "Automatización y CRM", texto: "HubSpot, Zapier y Teachable." },
   { icono: "◇", titulo: "Diseño visual", texto: "Photoshop, Illustrator, InDesign, video y modelado 3D." },
+  { icono: "</>", titulo: "Conocimientos de código", texto: "Conozco lo básico de HTML5, CSS y JavaScript, y he trabajado con Bootstrap y Angular. Me ayuda a diseñar pensando en cómo se va a construir." },
 ];
 
 /* 💼 EXPERIENCIA — de la más reciente a la más antigua */
@@ -180,7 +180,7 @@ const HABILIDADES = [
     items: ["Prototipos de interfaces de usuario", "Front en interfaces por IA", "Claude Code / diseño de aplicaciones", "Figma", "Adobe XD"],
   },
   {
-    grupo: "Desarrollo front-end",
+    grupo: "Conocimientos de código (básico)",
     icono: "</>",
     items: ["HTML", "HTML5", "CSS", "Materialize CSS", "Bootstrap", "JavaScript", "AngularJS", "Visual Studio"],
   },
