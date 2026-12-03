@@ -15,9 +15,8 @@ const PERFIL = {
   formacion: "Licenciado en Diseño Publicitario",
   disponible: true,
 
-  // 📷 Foto de perfil: guarda tu foto como assets/perfil.jpg (cuadrada, mín. 600×600)
-  //    y cambia esta ruta a "assets/perfil.jpg"
-  foto: "assets/perfil.svg",
+  // 📷 Foto de perfil (cuadrada, mín. 600×600). Para cambiarla, reemplaza assets/perfil.webp
+  foto: "assets/perfil.webp",
 
   // Frase corta de valor (portada)
   valor:
