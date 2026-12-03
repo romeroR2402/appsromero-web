@@ -8,6 +8,7 @@ Se publica con GitHub Pages en **https://www.appsromero.com**.
 |---|---|
 | `index.html` | Página principal (servicios, proyectos, planes y contacto) |
 | `antojos/index.html` | Demo de menú y pedidos (marquesitas, waffles, pizzas, helados). No se conecta a nada real |
+| `portafolio/` | Portafolio personal de diseño UX/UI (www.appsromero.com/portafolio/). Todo el contenido se edita en `portafolio/js/data.js`. Lleva `noindex` mientras tenga datos de ejemplo |
 | `assets/logo-hero.webp` | Logo recortado para la portada |
 | `assets/logo.svg`, `assets/emblem.svg` | Logo vectorial completo y solo el escorpión |
 | `CNAME` | Dominio para GitHub Pages |
