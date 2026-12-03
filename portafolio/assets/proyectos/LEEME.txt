@@ -1,0 +1,2 @@
+Guarda aquí las imágenes de tus proyectos (horizontal, 1600×1000 recomendado)
+y pon la ruta en el campo "imagen" de cada proyecto en js/data.js.

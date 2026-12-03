@@ -1,233 +1,202 @@
 /* =========================================================
-   📝 TU CONTENIDO — edita SOLO este archivo
-   Todo el portafolio se genera a partir de estos datos.
+   📝 CONTENIDO DEL PORTAFOLIO — edita SOLO este archivo
    ========================================================= */
 
 const PERFIL = {
-  nombre: "Tu Nombre",
-  apellido: "Apellido",
-  iniciales: "TN",
-  rol: "Diseñador UX/UI",
+  nombre: "Juan Carlos",
+  apellido: "Romero Solís",
+  apodo: "Charly",
+  iniciales: "JC",
+  titulo: "Diseñador UX/UI | Interfaces web y prototipado con IA",
   // Frases que se escriben solas en la portada
-  roles: [
-    "Diseñador UX/UI",
-    "Product Designer",
-    "Creador de Design Systems",
-    "Investigador de usuarios",
-  ],
-  ubicacion: "Ciudad, País",
+  roles: ["Interfaces web claras", "Prototipos funcionales con IA", "Front-end listo para desarrollo", "Experiencia de usuario"],
+  ubicacion: "Ciudad de México, México",
+  puesto: "Diseñador UX/UI en Multiapoyo – Casa de Empeño",
+  formacion: "Licenciado en Diseño Publicitario",
   disponible: true,
-  // Reemplaza por tu foto: assets/perfil.jpg (cuadrada, mín. 600×600)
+
+  // 📷 Foto de perfil: guarda tu foto como assets/perfil.jpg (cuadrada, mín. 600×600)
+  //    y cambia esta ruta a "assets/perfil.jpg"
   foto: "assets/perfil.svg",
-  bio:
-    "Diseño experiencias digitales claras, humanas y medibles. Convierto problemas complejos en productos simples que la gente disfruta usar — desde la investigación hasta el último píxel.",
+
+  // Frase corta de valor (portada)
+  valor:
+    "Diseño experiencias digitales claras, fáciles de usar y listas para desarrollarse. Uso IA para pasar de la idea al prototipo funcional en menos tiempo.",
+
   sobreMi: [
-    "Soy diseñador UX/UI con experiencia creando productos digitales para empresas de distintos sectores. Mi enfoque combina investigación con usuarios, estrategia de producto y un diseño visual cuidado al detalle.",
-    "Me apasiona construir sistemas de diseño escalables, prototipos de alta fidelidad y colaborar de cerca con equipos de desarrollo y negocio para llevar las ideas a producción.",
+    "Diseño experiencias digitales claras, fáciles de usar y listas para desarrollarse. Combino más de 10 años de experiencia en diseño web con inteligencia artificial para pasar de la idea al prototipo funcional en menos tiempo.",
+    "He trabajado con dependencias de gobierno, despachos y empresas privadas en todo el proceso: experiencia de usuario, diseño de interfaces, front-end, identidad visual y automatización.",
   ],
 
-  // ☎️ Contacto
-  telefono: "+00 000 000 0000",        // como se muestra
-  telefonoLink: "+000000000000",       // solo dígitos con +, para llamar
-  whatsapp: "000000000000",            // solo dígitos, sin +
-  correo: "tucorreo@ejemplo.com",
-  cv: "#",                             // enlace a tu CV en PDF
-
-  redes: [
-    { nombre: "LinkedIn", url: "#" },
-    { nombre: "Behance", url: "#" },
-    { nombre: "Dribbble", url: "#" },
-    { nombre: "Instagram", url: "#" },
-  ],
+  // ☎️ Contacto (los mismos datos que usa www.appsromero.com)
+  correo: "romerorayo2402@gmail.com",   // también recibe los mensajes del formulario
+  whatsapp: "525521532208",              // solo números con lada
+  whatsappTexto: "+52 55 2153 2208",     // como se muestra
+  linkedin: "https://www.linkedin.com/in/juan-carlos-romero-1b2497358/",
 
   stats: [
-    { valor: 5, sufijo: "+", etiqueta: "Años de experiencia" },
-    { valor: 40, sufijo: "+", etiqueta: "Proyectos entregados" },
-    { valor: 8, sufijo: "", etiqueta: "Empresas y clientes" },
-    { valor: 120, sufijo: "k", etiqueta: "Usuarios impactados" },
+    { valor: 15, sufijo: "+", etiqueta: "Años en diseño (desde 2010)" },
+    { valor: 10, sufijo: "+", etiqueta: "Años en diseño web" },
+    { valor: 5, sufijo: "", etiqueta: "Empresas" },
+    { valor: 7, sufijo: "", etiqueta: "Proyectos destacados" },
   ],
 };
+
+/* 🛠️ QUÉ HAGO */
+const SERVICIOS = [
+  { icono: "◎", titulo: "Diseño UX/UI", texto: "Flujos de usuario, diseño de interfaces y consistencia visual." },
+  { icono: "✦", titulo: "Prototipado con IA", texto: "Uso Claude para crear prototipos funcionales, validar ideas rápido y acelerar entregas." },
+  { icono: "</>", titulo: "Front-end", texto: "HTML5, CSS, JavaScript, Bootstrap y Angular." },
+  { icono: "▦", titulo: "Plataformas", texto: "WordPress, Moodle e intranets corporativas." },
+  { icono: "⟳", titulo: "Automatización y CRM", texto: "HubSpot, Zapier y Teachable." },
+  { icono: "◇", titulo: "Diseño visual", texto: "Photoshop, Illustrator, InDesign, video y modelado 3D." },
+];
 
 /* 💼 EXPERIENCIA — de la más reciente a la más antigua */
 const EXPERIENCIA = [
   {
-    empresa: "Empresa Actual",
-    sector: "Fintech",
-    cargo: "Senior Product Designer",
-    periodo: "2024 — Presente",
-    descripcion:
-      "Lidero el diseño de la app móvil y el design system. Trabajo con producto e ingeniería en squads ágiles.",
-    logros: [
-      "Rediseño del onboarding: +32% de conversión",
-      "Design system con 120+ componentes en Figma",
-      "Mentoría a 3 diseñadores junior",
-    ],
-  },
-  {
-    empresa: "Empresa Anterior",
-    sector: "E-commerce",
-    cargo: "UX/UI Designer",
-    periodo: "2022 — 2024",
-    descripcion:
-      "Diseño end-to-end de flujos de compra, checkout y panel de vendedores.",
-    logros: [
-      "Checkout simplificado: −18% abandono de carrito",
-      "Programa de pruebas de usabilidad mensuales",
-    ],
-  },
-  {
-    empresa: "Agencia Digital",
-    sector: "Agencia",
-    cargo: "UI Designer",
-    periodo: "2020 — 2022",
-    descripcion:
-      "Sitios web, landing pages y apps para clientes de salud, educación y retail.",
-    logros: ["+25 proyectos entregados", "Premio interno a mejor UI 2021"],
-  },
-  {
-    empresa: "Freelance",
-    sector: "Independiente",
     cargo: "Diseñador UX/UI",
-    periodo: "2019 — Presente",
-    descripcion:
-      "Branding digital, prototipos y MVPs para startups y emprendedores.",
-    logros: ["Clientes en 4 países"],
+    empresa: "Multiapoyo",
+    detalle: "Casa de Empeño",
+    periodo: "Jul 2022 — Actualidad",
+    modalidad: "Jornada completa · Híbrido · México",
+    descripcion: "Diseño de interfaces y lógica de sistema.",
+    herramientas: ["Figma", "Adobe XD", "Photoshop", "Illustrator", "Claude Code"],
+  },
+  {
+    cargo: "Diseñador gráfico de páginas web",
+    empresa: "INFOTEC",
+    detalle: "Centro de Investigación e Innovación en TIC",
+    periodo: "Jul 2019 — Ene 2022",
+    modalidad: "Jornada completa · Híbrido · Ciudad de México",
+    descripcion: "Diseño UX de plataformas de gobierno e implementación en código HTML y Angular.",
+    herramientas: ["Figma", "Visual Studio", "HTML5", "AngularJS"],
+  },
+  {
+    cargo: "Diseñador de páginas web",
+    empresa: "C&A Systems",
+    detalle: "S.A. de C.V.",
+    periodo: "Ene 2013 — Jun 2019",
+    modalidad: "Jornada completa · Presencial · Ciudad de México",
+    descripcion: "Diseño para publicidad y marketing digital, y diseño de aplicaciones web y sistemas corporativos.",
+    herramientas: ["Photoshop", "Illustrator", "InDesign", "HTML", "CSS", "Maya"],
+  },
+  {
+    cargo: "Diseñador gráfico de páginas web",
+    empresa: "Innovasoft",
+    detalle: "",
+    periodo: "Ago 2011 — Jul 2012",
+    modalidad: "Jornada completa · Presencial · México",
+    descripcion: "Diseño web en Joomla.",
+    herramientas: ["Photoshop", "Illustrator", "Joomla"],
+  },
+  {
+    cargo: "Diseñador gráfico",
+    empresa: "4D Agency",
+    detalle: "",
+    periodo: "Feb 2010 — Ago 2011",
+    modalidad: "Jornada completa · Presencial · México",
+    descripcion: "Diseño de imagen publicitaria.",
+    herramientas: ["Sony Vegas Video", "Diseño de imagen"],
   },
 ];
 
-/* 🎨 PROYECTOS
-   tipo: "movil" | "web" | "dashboard"  → define el mockup automático
-   imagen: ruta a tu captura real (ej. "assets/proyectos/app-banco.jpg").
-           Si la dejas vacía se muestra un mockup generado.
-   colores: degradado del mockup [color1, color2]                        */
+/* 🎨 PROYECTOS DESTACADOS
+   imagen: ruta a la captura del proyecto, p. ej. "assets/proyectos/conagua.jpg"
+           (horizontal, 1600×1000 recomendado). Vacía = se muestra el espacio marcado.
+   alt:    descripción de la imagen para lectores de pantalla.
+   enlace: sitio o caso de estudio (opcional).                                   */
 const PROYECTOS = [
   {
-    titulo: "Banca Móvil Nova",
-    empresa: "Empresa Actual",
-    anio: "2025",
-    categoria: "App Móvil",
-    tipo: "movil",
-    colores: ["#7c3aed", "#2563eb"],
-    imagen: "",
-    resumen: "Rediseño completo de la app bancaria con foco en onboarding y transferencias.",
-    rol: "Lead UX/UI · Research · Design System",
-    reto: "El 60% de los usuarios abandonaba el registro antes de verificar su identidad.",
-    solucion: "Onboarding progresivo en 4 pasos, validación en tiempo real y lenguaje claro.",
-    resultado: "+32% de registros completados y +1.2 puntos en la calificación de la tienda.",
-    herramientas: ["Figma", "Maze", "Protopie"],
-    enlace: "#",
-  },
-  {
-    titulo: "Checkout Express",
-    empresa: "Empresa Anterior",
-    anio: "2023",
-    categoria: "Web",
-    tipo: "web",
-    colores: ["#9333ea", "#06b6d4"],
-    imagen: "",
-    resumen: "Checkout de una sola página para un marketplace con millones de visitas.",
-    rol: "UX/UI Designer",
-    reto: "Proceso de pago largo y confuso con alto abandono.",
-    solucion: "Checkout en una sola vista, autocompletado y métodos de pago guardados.",
-    resultado: "−18% de abandono de carrito en 3 meses.",
-    herramientas: ["Figma", "Hotjar", "Google Analytics"],
-    enlace: "#",
-  },
-  {
-    titulo: "Panel de Analítica",
-    empresa: "Empresa Actual",
-    anio: "2024",
-    categoria: "Dashboard",
-    tipo: "dashboard",
-    colores: ["#4f46e5", "#a855f7"],
-    imagen: "",
-    resumen: "Dashboard de métricas en tiempo real para equipos de operaciones.",
-    rol: "Product Designer",
-    reto: "Datos dispersos en 5 herramientas distintas.",
-    solucion: "Vista unificada con widgets personalizables y alertas inteligentes.",
-    resultado: "Reducción del 40% en tiempo de reporte semanal.",
-    herramientas: ["Figma", "FigJam", "Notion"],
-    enlace: "#",
-  },
-  {
-    titulo: "Design System Orbit",
-    empresa: "Empresa Actual",
-    anio: "2024",
-    categoria: "Design System",
-    tipo: "web",
+    titulo: "CONAGUA",
+    via: "Vía INFOTEC",
+    categoria: "Gobierno",
+    descripcion: "Diseño UI y front-end de interfaces unificadas para sistemas institucionales.",
+    etiquetas: ["Diseño UI", "Front-end", "Sistemas institucionales"],
     colores: ["#2563eb", "#7c3aed"],
-    imagen: "",
-    resumen: "Sistema de diseño multiplataforma con tokens, componentes y documentación.",
-    rol: "Design System Lead",
-    reto: "Inconsistencias visuales entre 3 productos y 4 equipos.",
-    solucion: "Tokens de diseño, librería de componentes y guías de uso.",
-    resultado: "50% menos tiempo de handoff a desarrollo.",
-    herramientas: ["Figma", "Tokens Studio", "Storybook"],
-    enlace: "#",
+    imagen: "", alt: "", enlace: "",
   },
   {
-    titulo: "App de Salud Vital",
-    empresa: "Agencia Digital",
-    anio: "2022",
-    categoria: "App Móvil",
-    tipo: "movil",
+    titulo: "CAPUFE",
+    via: "",
+    categoria: "Gobierno",
+    descripcion: "Intranet corporativa y branding para comunicación interna.",
+    etiquetas: ["Intranet", "Branding", "Comunicación interna"],
+    colores: ["#7c3aed", "#06b6d4"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "FONDICT – CNSNS",
+    via: "",
+    categoria: "Gobierno",
+    descripcion: "Estrategia visual y UX para la adopción de firma electrónica y gestión documental.",
+    etiquetas: ["UX", "Estrategia visual", "Firma electrónica"],
+    colores: ["#4f46e5", "#a855f7"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Piza Abogados",
+    via: "",
+    categoria: "Privado",
+    descripcion: "Rediseño UX/UI del portal bilingüe para clientes nacionales e internacionales.",
+    etiquetas: ["Rediseño UX/UI", "Portal bilingüe"],
+    colores: ["#9333ea", "#3b82f6"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Niños de Ahora",
+    via: "",
+    categoria: "Privado",
+    descripcion: "Diseño UX de sitios web y automatización de procesos en CRM.",
+    etiquetas: ["UX web", "CRM", "Automatización"],
     colores: ["#06b6d4", "#8b5cf6"],
-    imagen: "",
-    resumen: "App para agendar citas médicas y seguir tratamientos.",
-    rol: "UI Designer",
-    reto: "Usuarios mayores con baja alfabetización digital.",
-    solucion: "Interfaz accesible, tipografía grande y flujos guiados.",
-    resultado: "4.7★ en tiendas y 20k descargas el primer mes.",
-    herramientas: ["Figma", "Illustrator"],
-    enlace: "#",
+    imagen: "", alt: "", enlace: "",
   },
   {
-    titulo: "Landing EduTech",
-    empresa: "Freelance",
-    anio: "2021",
-    categoria: "Web",
-    tipo: "web",
-    colores: ["#a855f7", "#ec4899"],
-    imagen: "",
-    resumen: "Landing page de lanzamiento para una plataforma de cursos online.",
-    rol: "UX/UI + Dirección de arte",
-    reto: "Comunicar una propuesta de valor compleja en segundos.",
-    solucion: "Narrativa visual por secciones, microinteracciones y CTA claros.",
-    resultado: "Tasa de conversión del 6.4% en el lanzamiento.",
-    herramientas: ["Figma", "Framer", "Photoshop"],
-    enlace: "#",
+    titulo: "México Calidad Suprema",
+    via: "",
+    categoria: "Educación",
+    descripcion: "Interfaces educativas en Moodle para emprendedores rurales de pesca y ganadería.",
+    etiquetas: ["Moodle", "UI educativa"],
+    colores: ["#2563eb", "#22d3ee"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "C&A Systems",
+    via: "",
+    categoria: "Privado",
+    descripcion: "Identidad corporativa, material digital e impreso, fotografía y video.",
+    etiquetas: ["Identidad corporativa", "Impreso y digital", "Foto y video"],
+    colores: ["#a855f7", "#6366f1"],
+    imagen: "", alt: "", enlace: "",
   },
 ];
 
 /* 🧠 HABILIDADES */
 const HABILIDADES = [
   {
-    grupo: "UX",
+    grupo: "UX/UI e IA",
     icono: "◎",
-    items: ["User Research", "Entrevistas", "Arquitectura de información", "User Flows", "Wireframing", "Pruebas de usabilidad"],
+    items: ["Prototipos de interfaces de usuario", "Front en interfaces por IA", "Claude Code / diseño de aplicaciones", "Figma", "Adobe XD"],
   },
   {
-    grupo: "UI",
+    grupo: "Desarrollo front-end",
+    icono: "</>",
+    items: ["HTML", "HTML5", "CSS", "Materialize CSS", "Bootstrap", "JavaScript", "AngularJS", "Visual Studio"],
+  },
+  {
+    grupo: "Plataformas / CMS",
+    icono: "▦",
+    items: ["WordPress", "Joomla!", "Moodle", "Intranets corporativas"],
+  },
+  {
+    grupo: "Automatización y CRM",
+    icono: "⟳",
+    items: ["HubSpot", "Zapier", "Teachable"],
+  },
+  {
+    grupo: "Diseño gráfico y multimedia",
     icono: "◇",
-    items: ["Diseño visual", "Design Systems", "Prototipado", "Microinteracciones", "Accesibilidad (WCAG)", "Responsive"],
+    items: ["Adobe Photoshop", "Adobe Illustrator", "Adobe InDesign", "Diseño de imagen", "Sony Vegas Video", "Maya (modelado 3D)", "Fotografía y video"],
   },
-  {
-    grupo: "Herramientas",
-    icono: "⬡",
-    items: ["Figma", "FigJam", "Adobe XD", "Illustrator", "Photoshop", "Protopie", "Framer", "Maze"],
-  },
-  {
-    grupo: "Colaboración",
-    icono: "✦",
-    items: ["Scrum / Agile", "Design Thinking", "Handoff a desarrollo", "Workshops", "Notion", "Jira"],
-  },
-];
-
-/* 🔁 PROCESO DE DISEÑO */
-const PROCESO = [
-  { paso: "Descubrir", texto: "Entrevistas, análisis de competencia y datos para entender el problema real." },
-  { paso: "Definir", texto: "Personas, journey maps y objetivos medibles del producto." },
-  { paso: "Idear", texto: "Flujos, wireframes y exploración de soluciones con el equipo." },
-  { paso: "Prototipar", texto: "UI de alta fidelidad y prototipos interactivos listos para probar." },
-  { paso: "Validar", texto: "Pruebas con usuarios, métricas e iteración continua." },
 ];

@@ -3,15 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portafolio · Diseñador UX/UI</title>
-  <meta name="robots" content="noindex" />
-  <meta name="description" content="Portafolio de diseño UX/UI: proyectos, experiencia y contacto." />
+  <title>Juan Carlos Romero Solís · Diseñador UX/UI</title>
+  <meta name="description" content="Portafolio de Juan Carlos Romero Solís (Charly), diseñador UX/UI en Ciudad de México: interfaces web, front-end y prototipado con IA." />
+  <link rel="canonical" href="https://www.appsromero.com/portafolio/" />
+  <meta property="og:title" content="Juan Carlos Romero Solís · Diseñador UX/UI" />
+  <meta property="og:description" content="Interfaces web y prototipado con IA. Más de 15 años en diseño." />
+  <meta property="og:type" content="profile" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
+  <a class="skip" href="#main">Saltar al contenido</a>
+
   <!-- Fondo animado -->
   <canvas id="atoms" aria-hidden="true"></canvas>
   <div class="bg-glow bg-glow--1" aria-hidden="true"></div>
@@ -21,33 +26,37 @@
 
   <!-- Navegación -->
   <header class="nav" id="nav">
-    <a href="#inicio" class="nav__logo"><span class="logo-mark" data-iniciales>TN</span><span class="logo-dot"></span></a>
-    <nav class="nav__links" id="navLinks">
+    <a href="#inicio" class="nav__logo" aria-label="Inicio"><span class="logo-mark" data-iniciales>JC</span><span class="logo-dot"></span></a>
+    <nav class="nav__links" id="navLinks" aria-label="Secciones">
       <a href="#sobre">Sobre mí</a>
       <a href="#experiencia">Experiencia</a>
       <a href="#proyectos">Proyectos</a>
       <a href="#habilidades">Habilidades</a>
-      <a href="#contacto" class="btn btn--small btn--glow">Hablemos</a>
+      <a href="#contacto" class="btn btn--small btn--glow">Contactar</a>
     </nav>
-    <button class="nav__toggle" id="navToggle" aria-label="Abrir menú"><span></span><span></span></button>
+    <button class="nav__toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks"><span></span><span></span></button>
   </header>
 
-  <main>
+  <main id="main">
     <!-- ============ HERO ============ -->
     <section class="hero" id="inicio">
       <div class="hero__content">
-        <div class="badge reveal"><span class="pulse"></span><span id="disponible">Disponible para nuevos proyectos</span></div>
-        <h1 class="hero__title reveal">Hola, soy <span class="gradient-text" data-nombre>Tu Nombre</span></h1>
-        <p class="hero__role reveal"><span class="mono">&gt;</span> <span id="typing"></span><span class="caret">|</span></p>
-        <p class="hero__bio reveal" id="bio"></p>
+        <div class="badge reveal"><span class="pulse"></span><span id="puesto"></span></div>
+        <h1 class="hero__title reveal">
+          <span class="hero__hi">Hola, soy</span>
+          <span class="gradient-text" data-nombre-completo>Juan Carlos Romero Solís</span>
+        </h1>
+        <p class="hero__titulo reveal" id="titulo"></p>
+        <p class="hero__role reveal" aria-hidden="true"><span class="mono">&gt;</span> <span id="typing"></span><span class="caret">|</span></p>
+        <p class="hero__bio reveal" id="valor"></p>
         <div class="hero__cta reveal">
-          <a href="#proyectos" class="btn btn--primary magnetic">Ver mis diseños <span>→</span></a>
+          <a href="#proyectos" class="btn btn--primary magnetic">Ver proyectos <span aria-hidden="true">→</span></a>
           <a href="#contacto" class="btn btn--ghost magnetic">Contactar</a>
         </div>
         <div class="hero__quick reveal">
-          <a id="quickMail" class="chip"><span>✉</span><span data-correo></span></a>
-          <a id="quickTel" class="chip"><span>☏</span><span data-telefono></span></a>
-          <span class="chip chip--muted"><span>⌖</span><span data-ubicacion></span></span>
+          <a class="chip" data-linkedin target="_blank" rel="noopener"><span aria-hidden="true">in</span><span>LinkedIn</span></a>
+          <span class="chip chip--muted"><span aria-hidden="true">⌖</span><span data-ubicacion></span></span>
+          <span class="chip chip--muted"><span aria-hidden="true">🎓</span><span data-formacion></span></span>
         </div>
       </div>
 
@@ -65,118 +74,130 @@
                 <stop offset="1" stop-color="#a78bfa" stop-opacity="0" />
               </radialGradient>
             </defs>
-            <g class="orbit-g" transform="rotate(0)">
+            <g transform="rotate(0)">
               <path id="o1" d="M -185 0 A 185 62 0 1 1 185 0 A 185 62 0 1 1 -185 0" fill="none" stroke="url(#og)" stroke-opacity=".55" />
               <circle r="9" fill="url(#eg)"><animateMotion dur="4.5s" repeatCount="indefinite"><mpath href="#o1" /></animateMotion></circle>
             </g>
-            <g class="orbit-g" transform="rotate(60)">
+            <g transform="rotate(60)">
               <path id="o2" d="M -185 0 A 185 62 0 1 1 185 0 A 185 62 0 1 1 -185 0" fill="none" stroke="url(#og)" stroke-opacity=".55" />
               <circle r="9" fill="url(#eg)"><animateMotion dur="6s" repeatCount="indefinite" begin="-2s"><mpath href="#o2" /></animateMotion></circle>
             </g>
-            <g class="orbit-g" transform="rotate(-60)">
+            <g transform="rotate(-60)">
               <path id="o3" d="M -185 0 A 185 62 0 1 1 185 0 A 185 62 0 1 1 -185 0" fill="none" stroke="url(#og)" stroke-opacity=".55" />
               <circle r="9" fill="url(#eg)"><animateMotion dur="7.5s" repeatCount="indefinite" begin="-4s"><mpath href="#o3" /></animateMotion></circle>
             </g>
           </svg>
           <div class="avatar">
-            <div class="avatar__ring"></div>
-            <img id="foto" src="assets/perfil.svg" alt="Foto de perfil" />
+            <div class="avatar__ring" aria-hidden="true"></div>
+            <img id="foto" src="assets/perfil.svg" alt="Foto de Juan Carlos Romero Solís" width="600" height="600" />
           </div>
-          <span class="float-tag float-tag--1">Figma</span>
-          <span class="float-tag float-tag--2">UX Research</span>
-          <span class="float-tag float-tag--3">Design Systems</span>
-          <span class="float-tag float-tag--4">Prototipado</span>
+          <span class="float-tag float-tag--1" aria-hidden="true">Figma</span>
+          <span class="float-tag float-tag--2" aria-hidden="true">Prototipado con IA</span>
+          <span class="float-tag float-tag--3" aria-hidden="true">Front-end</span>
+          <span class="float-tag float-tag--4" aria-hidden="true">UX/UI</span>
         </div>
       </div>
 
-      <a href="#sobre" class="scroll-hint" aria-label="Bajar"><span></span></a>
+      <a href="#sobre" class="scroll-hint" aria-label="Ir a Sobre mí"><span></span></a>
     </section>
 
     <!-- ============ SOBRE MÍ ============ -->
-    <section class="section" id="sobre">
+    <section class="section" id="sobre" aria-labelledby="t-sobre">
       <div class="section__head reveal">
         <span class="eyebrow">01 · Sobre mí</span>
-        <h2>Diseño con propósito,<br /><span class="gradient-text">detalle y datos.</span></h2>
+        <h2 id="t-sobre">De la idea al prototipo,<br /><span class="gradient-text">sin perder claridad.</span></h2>
       </div>
       <div class="about">
-        <div class="about__text reveal" id="sobreMi"></div>
+        <div class="about__text reveal">
+          <div id="sobreMi"></div>
+          <div class="edu glass">
+            <span class="edu__icon" aria-hidden="true">🎓</span>
+            <div><small>Formación</small><strong data-formacion></strong></div>
+          </div>
+        </div>
         <div class="stats" id="stats"></div>
       </div>
+
+      <h3 class="sub-head reveal">Qué hago</h3>
+      <div class="services" id="services"></div>
     </section>
 
     <!-- ============ EXPERIENCIA ============ -->
-    <section class="section" id="experiencia">
+    <section class="section" id="experiencia" aria-labelledby="t-exp">
       <div class="section__head reveal">
         <span class="eyebrow">02 · Experiencia</span>
-        <h2>Empresas donde<br /><span class="gradient-text">he dejado huella.</span></h2>
+        <h2 id="t-exp">Más de 15 años<br /><span class="gradient-text">diseñando para personas.</span></h2>
       </div>
-      <div class="timeline" id="timeline"></div>
+      <ol class="timeline" id="timeline"></ol>
     </section>
 
     <!-- ============ PROYECTOS ============ -->
-    <section class="section" id="proyectos">
+    <section class="section" id="proyectos" aria-labelledby="t-proy">
       <div class="section__head reveal">
-        <span class="eyebrow">03 · Proyectos</span>
-        <h2>Diseños seleccionados<br /><span class="gradient-text">que resolvieron problemas reales.</span></h2>
+        <span class="eyebrow">03 · Proyectos destacados</span>
+        <h2 id="t-proy">Gobierno, despachos<br /><span class="gradient-text">y empresas privadas.</span></h2>
       </div>
-      <div class="filters reveal" id="filters"></div>
+      <div class="filters reveal" id="filters" role="group" aria-label="Filtrar proyectos"></div>
       <div class="projects" id="projects"></div>
     </section>
 
     <!-- ============ HABILIDADES ============ -->
-    <section class="section" id="habilidades">
+    <section class="section" id="habilidades" aria-labelledby="t-hab">
       <div class="section__head reveal">
-        <span class="eyebrow">04 · Habilidades & Proceso</span>
-        <h2>Mi caja de<br /><span class="gradient-text">herramientas.</span></h2>
+        <span class="eyebrow">04 · Habilidades</span>
+        <h2 id="t-hab">Mi caja de<br /><span class="gradient-text">herramientas.</span></h2>
       </div>
       <div class="skills" id="skills"></div>
-      <div class="process" id="process"></div>
     </section>
 
     <!-- ============ CONTACTO ============ -->
-    <section class="section" id="contacto">
+    <section class="section" id="contacto" aria-labelledby="t-contacto">
       <div class="contact glow-border reveal">
-        <span class="eyebrow">05 · Contacto</span>
-        <h2 class="contact__title">¿Tienes un proyecto en mente?<br /><span class="gradient-text">Diseñémoslo juntos.</span></h2>
-        <div class="contact__grid">
-          <a class="contact__item" id="cMail">
-            <span class="contact__icon">✉</span>
-            <span><small>Correo</small><strong data-correo></strong></span>
-          </a>
-          <a class="contact__item" id="cTel">
-            <span class="contact__icon">☏</span>
-            <span><small>Teléfono</small><strong data-telefono></strong></span>
-          </a>
-          <a class="contact__item" id="cWa" target="_blank" rel="noopener">
-            <span class="contact__icon">◐</span>
-            <span><small>WhatsApp</small><strong>Escríbeme ahora</strong></span>
-          </a>
+        <div class="contact__intro">
+          <span class="eyebrow">05 · Contacto</span>
+          <h2 class="contact__title" id="t-contacto">¿Tienes un proyecto en mente?<br /><span class="gradient-text">Hablemos.</span></h2>
+          <p class="contact__lead">Escríbeme por el formulario, por WhatsApp o en LinkedIn.</p>
+          <div class="contact__list">
+            <a class="contact__item" data-linkedin target="_blank" rel="noopener">
+              <span class="contact__icon" aria-hidden="true">in</span>
+              <span><small>LinkedIn</small><strong>Juan Carlos Romero</strong></span>
+            </a>
+            <a class="contact__item" id="cWa" target="_blank" rel="noopener">
+              <span class="contact__icon" aria-hidden="true">☏</span>
+              <span><small>WhatsApp</small><strong data-whatsapp></strong></span>
+            </a>
+            <a class="contact__item" id="cMail">
+              <span class="contact__icon" aria-hidden="true">✉</span>
+              <span><small>Correo</small><strong data-correo></strong></span>
+            </a>
+          </div>
         </div>
-        <div class="contact__actions">
-          <button class="btn btn--primary magnetic" id="copyMail">Copiar correo</button>
-          <a class="btn btn--ghost magnetic" id="cvLink" target="_blank" rel="noopener">Descargar CV ↓</a>
-        </div>
-        <div class="socials" id="socials"></div>
+
+        <form class="form" id="form" novalidate>
+          <div class="field">
+            <label for="f-nombre">Nombre</label>
+            <input id="f-nombre" name="nombre" type="text" autocomplete="name" required maxlength="100" />
+          </div>
+          <div class="field">
+            <label for="f-correo">Correo</label>
+            <input id="f-correo" name="correo" type="email" autocomplete="email" required maxlength="150" />
+          </div>
+          <div class="field">
+            <label for="f-mensaje">Mensaje</label>
+            <textarea id="f-mensaje" name="mensaje" rows="5" required maxlength="2000"></textarea>
+          </div>
+          <input type="text" name="_honey" class="honey" tabindex="-1" autocomplete="off" aria-hidden="true" />
+          <button class="btn btn--primary" type="submit" id="f-send">Enviar mensaje</button>
+          <div class="form__status" id="f-status" role="status" aria-live="polite"></div>
+        </form>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <p>© <span id="year"></span> <span data-nombre-completo></span> · Diseñado y construido con ⚛</p>
+    <p>© <span id="year"></span> <span data-nombre-completo></span> · <a href="/">Apps Romero</a></p>
     <a href="#inicio">Volver arriba ↑</a>
   </footer>
-
-  <!-- Modal de proyecto -->
-  <div class="modal" id="modal" aria-hidden="true">
-    <div class="modal__backdrop" data-close></div>
-    <article class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="mTitle">
-      <button class="modal__close" data-close aria-label="Cerrar">✕</button>
-      <div class="modal__media" id="mMedia"></div>
-      <div class="modal__body" id="mBody"></div>
-    </article>
-  </div>
-
-  <div class="toast" id="toast">¡Correo copiado!</div>
 
   <script src="js/data.js"></script>
   <script src="js/atoms.js"></script>
