@@ -10,6 +10,25 @@ const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const waLink = (txt) => `https://wa.me/${PERFIL.whatsapp}?text=${encodeURIComponent(txt)}`;
 const mailLink = (asunto, txt) => `mailto:${PERFIL.correo}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(txt)}`;
 
+/* ---------- Marca generada (cuando no hay logotipo) ----------
+   Insignia vectorial con la sigla y los colores: nítida a cualquier tamaño. */
+let marcaId = 0;
+function marca(sigla, [c1, c2], size = 56) {
+  const id = `mg${++marcaId}`;
+  const fs = sigla.length <= 2 ? 42 : 30;
+  return `
+    <svg class="marca" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${esc(c1)}"/><stop offset="1" stop-color="${esc(c2)}"/>
+      </linearGradient></defs>
+      <rect x="2" y="2" width="96" height="96" rx="26" fill="url(#${id})"/>
+      <rect x="2" y="2" width="96" height="96" rx="26" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+      <ellipse cx="50" cy="50" rx="40" ry="15" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2" transform="rotate(-28 50 50)"/>
+      <circle cx="82" cy="30" r="4" fill="#fff" fill-opacity=".85"/>
+      <text x="50" y="50" dy=".35em" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="${fs}" letter-spacing="-1" fill="#fff">${esc(sigla)}</text>
+    </svg>`;
+}
+
 /* ---------- Perfil y contacto ---------- */
 function renderPerfil() {
   const P = PERFIL;
@@ -66,7 +85,7 @@ function renderExperiencia() {
       <div class="tl-dot" aria-hidden="true"></div>
       <article class="tl-card glass glow-border">
         <div class="tl-top">
-          <div class="tl-logo" aria-hidden="true">${esc(e.empresa.charAt(0))}</div>
+          <div class="tl-logo" aria-hidden="true">${e.logo ? `<img src="${esc(e.logo)}" alt="" />` : marca(e.sigla || e.empresa.charAt(0), e.colores || ["#7c3aed", "#2563eb"], 56)}</div>
           <div>
             <h3>${esc(e.cargo)}</h3>
             <p class="tl-company">${esc(e.empresa)}${e.detalle ? ` <span>· ${esc(e.detalle)}</span>` : ""}</p>
@@ -84,11 +103,19 @@ function renderExperiencia() {
 /* ---------- Proyectos ---------- */
 function media(p) {
   if (p.imagen) return `<img src="${esc(p.imagen)}" alt="${esc(p.alt || `Proyecto ${p.titulo}`)}" loading="lazy" />`;
-  const ini = p.titulo.replace(/[^A-Za-zÁÉÍÓÚÑ&\s]/g, "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("");
+  const fondo = `--c1:${esc(p.colores[0])};--c2:${esc(p.colores[1])}`;
+  if (p.logo) {
+    return `
+    <div class="ph ph--logo" style="${fondo}">
+      <div class="logo-plate logo-plate--${p.logoFondo === "oscuro" ? "dark" : "light"}">
+        <img src="${esc(p.logo)}" alt="Logotipo de ${esc(p.titulo)}" loading="lazy" />
+      </div>
+    </div>`;
+  }
   return `
-    <div class="ph" style="--c1:${esc(p.colores[0])};--c2:${esc(p.colores[1])}" role="img" aria-label="Espacio reservado para la imagen del proyecto ${esc(p.titulo)}">
-      <span class="ph__mono" aria-hidden="true">${esc(ini)}</span>
-      <span class="ph__label" aria-hidden="true">▢ Espacio para imagen · 1600×1000</span>
+    <div class="ph ph--marca" style="${fondo}" role="img" aria-label="Marca de ${esc(p.titulo)}">
+      ${marca(p.sigla || p.titulo.slice(0, 2), p.colores, 92)}
+      <span class="ph__name" aria-hidden="true">${esc(p.titulo)}</span>
     </div>`;
 }
 

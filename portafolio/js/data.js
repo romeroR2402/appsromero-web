@@ -56,6 +56,7 @@ const EXPERIENCIA = [
   {
     cargo: "Diseñador UX/UI",
     empresa: "Multiapoyo",
+    sigla: "MA", colores: ["#7c3aed", "#2563eb"], logo: "",
     detalle: "Casa de Empeño",
     periodo: "Jul 2022 — Actualidad",
     modalidad: "Jornada completa · Híbrido · México",
@@ -65,6 +66,7 @@ const EXPERIENCIA = [
   {
     cargo: "Diseñador gráfico de páginas web",
     empresa: "INFOTEC",
+    sigla: "IN", colores: ["#2563eb", "#06b6d4"], logo: "",
     detalle: "Centro de Investigación e Innovación en TIC",
     periodo: "Jul 2019 — Ene 2022",
     modalidad: "Jornada completa · Híbrido · Ciudad de México",
@@ -74,6 +76,7 @@ const EXPERIENCIA = [
   {
     cargo: "Diseñador de páginas web",
     empresa: "C&A Systems",
+    sigla: "C&A", colores: ["#a855f7", "#6366f1"], logo: "",
     detalle: "S.A. de C.V.",
     periodo: "Ene 2013 — Jun 2019",
     modalidad: "Jornada completa · Presencial · Ciudad de México",
@@ -83,6 +86,7 @@ const EXPERIENCIA = [
   {
     cargo: "Diseñador gráfico de páginas web",
     empresa: "Innovasoft",
+    sigla: "IS", colores: ["#4f46e5", "#22d3ee"], logo: "",
     detalle: "",
     periodo: "Ago 2011 — Jul 2012",
     modalidad: "Jornada completa · Presencial · México",
@@ -92,6 +96,7 @@ const EXPERIENCIA = [
   {
     cargo: "Diseñador gráfico",
     empresa: "4D Agency",
+    sigla: "4D", colores: ["#9333ea", "#ec4899"], logo: "",
     detalle: "",
     periodo: "Feb 2010 — Ago 2011",
     modalidad: "Jornada completa · Presencial · México",
@@ -101,13 +106,16 @@ const EXPERIENCIA = [
 ];
 
 /* 🎨 PROYECTOS DESTACADOS
+   logo:   logotipo del cliente (fondo transparente). logoFondo: "claro" u "oscuro".
+           Sin logo = se dibuja una marca con la sigla y los colores.
    imagen: ruta a la captura del proyecto, p. ej. "assets/proyectos/conagua.jpg"
-           (horizontal, 1600×1000 recomendado). Vacía = se muestra el espacio marcado.
+           (horizontal, 1600×1000 recomendado). Vacía = se muestra el logo o la marca.
    alt:    descripción de la imagen para lectores de pantalla.
    enlace: sitio o caso de estudio (opcional).                                   */
 const PROYECTOS = [
   {
     titulo: "CONAGUA",
+    logo: "assets/logos/conagua.webp", logoFondo: "claro", sigla: "CNA",
     via: "Vía INFOTEC",
     categoria: "Gobierno",
     descripcion: "Diseño UI y front-end de interfaces unificadas para sistemas institucionales.",
@@ -117,6 +125,7 @@ const PROYECTOS = [
   },
   {
     titulo: "CAPUFE",
+    logo: "assets/logos/capufe.webp", logoFondo: "claro", sigla: "CF",
     via: "",
     categoria: "Gobierno",
     descripcion: "Intranet corporativa y branding para comunicación interna.",
@@ -126,6 +135,7 @@ const PROYECTOS = [
   },
   {
     titulo: "FONDICT – CNSNS",
+    logo: "assets/logos/cnsns.webp", logoFondo: "claro", sigla: "CN",
     via: "",
     categoria: "Gobierno",
     descripcion: "Estrategia visual y UX para la adopción de firma electrónica y gestión documental.",
@@ -134,7 +144,8 @@ const PROYECTOS = [
     imagen: "", alt: "", enlace: "",
   },
   {
-    titulo: "Piza Abogados",
+    titulo: "Pizá Abogados",
+    logo: "assets/logos/piza.webp", logoFondo: "oscuro", sigla: "PA",
     via: "",
     categoria: "Privado",
     descripcion: "Rediseño UX/UI del portal bilingüe para clientes nacionales e internacionales.",
@@ -144,6 +155,7 @@ const PROYECTOS = [
   },
   {
     titulo: "Niños de Ahora",
+    logo: "", sigla: "NA",
     via: "",
     categoria: "Privado",
     descripcion: "Diseño UX de sitios web y automatización de procesos en CRM.",
@@ -153,6 +165,7 @@ const PROYECTOS = [
   },
   {
     titulo: "México Calidad Suprema",
+    logo: "", sigla: "MCS",
     via: "",
     categoria: "Educación",
     descripcion: "Interfaces educativas en Moodle para emprendedores rurales de pesca y ganadería.",
@@ -162,6 +175,7 @@ const PROYECTOS = [
   },
   {
     titulo: "C&A Systems",
+    logo: "", sigla: "C&A",
     via: "",
     categoria: "Privado",
     descripcion: "Identidad corporativa, material digital e impreso, fotografía y video.",

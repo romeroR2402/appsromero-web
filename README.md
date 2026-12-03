@@ -8,7 +8,7 @@ Se publica con GitHub Pages en **https://www.appsromero.com**.
 |---|---|
 | `index.html` | Página principal (servicios, proyectos, planes y contacto) |
 | `antojos/index.html` | Demo de menú y pedidos (marquesitas, waffles, pizzas, helados). No se conecta a nada real |
-| `portafolio/` | Portafolio de Juan Carlos Romero (UX/UI): www.appsromero.com/portafolio/. Todo el contenido se edita en `portafolio/js/data.js`; la foto va en `portafolio/assets/` y las imágenes de proyectos en `portafolio/assets/proyectos/`. El formulario envía con FormSubmit al mismo correo que el sitio principal |
+| `portafolio/` | Portafolio de Juan Carlos Romero (UX/UI): www.appsromero.com/portafolio/. Todo el contenido se edita en `portafolio/js/data.js`; la foto va en `portafolio/assets/` y las imágenes de proyectos en `portafolio/assets/proyectos/` y los logotipos de clientes en `portafolio/assets/logos/`. El formulario envía con FormSubmit al mismo correo que el sitio principal |
 | `assets/logo-hero.webp` | Logo recortado para la portada |
 | `assets/logo.svg`, `assets/emblem.svg` | Logo vectorial completo y solo el escorpión |
 | `CNAME` | Dominio para GitHub Pages |
