@@ -57,12 +57,18 @@ function renderPerfil() {
     .map(
       (s, i) => `
       <div class="stat glass reveal" style="--d:${i * 90}ms">
-        <strong><span data-count="${s.valor}">${s.valor}</span>${esc(s.sufijo)}</strong>
+        <strong><span data-count="${s.valor === "auto" ? PROYECTOS.length : s.valor}">${s.valor === "auto" ? PROYECTOS.length : s.valor}</span>${esc(s.sufijo)}</strong>
         <span>${esc(s.etiqueta)}</span>
       </div>`
     )
     .join("");
   $("#year").textContent = new Date().getFullYear();
+
+  // Formación, cursos, certificaciones e idiomas
+  $("#escuela").textContent = P.escuela || "";
+  const lista = (titulo, items) => items && items.length
+    ? `<div class="edu__group"><h4>${esc(titulo)}</h4><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  $("#eduExtra").innerHTML = lista("Cursos", P.cursos) + lista("Certificaciones", P.certificaciones) + lista("Idiomas", P.idiomas);
 }
 
 /* ---------- Qué hago ---------- */
@@ -121,7 +127,8 @@ function media(p) {
 
 let filtro = "Todos";
 function renderFiltros() {
-  const cats = ["Todos", ...new Set(PROYECTOS.map((p) => p.categoria))];
+  const orden = ["Gobierno", "Privado", "Educación"];
+  const cats = ["Todos", ...[...new Set(PROYECTOS.map((p) => p.categoria))].sort((a, b) => (orden.indexOf(a) + 1 || 99) - (orden.indexOf(b) + 1 || 99))];
   $("#filters").innerHTML = cats
     .map((c) => `<button type="button" class="filter ${c === filtro ? "is-active" : ""}" aria-pressed="${c === filtro}" data-f="${esc(c)}">${esc(c)}</button>`)
     .join("");
@@ -146,7 +153,7 @@ function renderProyectos() {
     <article class="project glass glow-border" style="--d:${k * 70}ms">
       <div class="project__media">${media(p)}<span class="project__cat">${esc(p.categoria)}</span></div>
       <div class="project__info">
-        ${p.via ? `<div class="project__meta">${esc(p.via)}</div>` : ""}
+        ${p.via || p.anio ? `<div class="project__meta"><span>${esc(p.via)}</span><span>${esc(p.anio || "")}</span></div>` : ""}
         <h3>${esc(p.titulo)}</h3>
         <p>${esc(p.descripcion)}</p>
         <div class="tags">${p.etiquetas.map((h) => `<span>${esc(h)}</span>`).join("")}</div>
