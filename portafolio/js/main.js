@@ -302,6 +302,16 @@ function magnetic() {
   });
 }
 
+function sentinelParallax() {
+  const el = $("#sentinel");
+  if (!el || reduce || matchMedia("(hover: none)").matches) return;
+  window.addEventListener("mousemove", (e) => {
+    const x = (e.clientX / innerWidth - 0.5) * -22, y = (e.clientY / innerHeight - 0.5) * -12;
+    el.style.setProperty("--px", `${x.toFixed(1)}px`);
+    el.style.setProperty("--py", `${y.toFixed(1)}px`);
+  });
+}
+
 function cursorGlow() {
   const g = $(".cursor-glow");
   window.addEventListener("mousemove", (e) => {
@@ -345,4 +355,5 @@ reveals();
 typing();
 magnetic();
 cursorGlow();
+sentinelParallax();
 nav();

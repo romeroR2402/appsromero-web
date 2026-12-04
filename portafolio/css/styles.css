@@ -151,6 +151,17 @@ a.chip:hover { border-color: var(--violet); background: rgba(139, 92, 246, .12);
 .chip--muted { color: var(--muted); }
 
 .hero__visual { display: grid; place-items: center; }
+.hero__content, .hero__visual { position: relative; z-index: 1; }
+
+/* Centinela futurista de fondo */
+.sentinel {
+  position: absolute; z-index: 0; right: -7%; bottom: 0; height: min(94vh, 880px); aspect-ratio: 400 / 840;
+  pointer-events: none; opacity: .5;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 98%); mask-image: linear-gradient(to bottom, #000 62%, transparent 98%);
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform .8s var(--ease);
+}
+.sentinel img { display: block; width: 100%; height: 100%; animation: camera 18s ease-in-out infinite; }
+@keyframes camera { 0%, 100% { transform: scale(1) translate(0, 0); } 50% { transform: scale(1.04) translate(-10px, -6px); } }
 .orbit-wrap { position: relative; width: min(480px, 88vw); aspect-ratio: 1; }
 .orbits { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: rotate 40s linear infinite; }
 @keyframes rotate { to { transform: rotate(360deg); } }
@@ -385,6 +396,7 @@ a.chip:hover { border-color: var(--violet); background: rgba(139, 92, 246, .12);
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1000px) {
+  .sentinel { right: -28%; height: 78vh; opacity: .22; top: 3.5rem; bottom: auto; }
   .hero { grid-template-columns: 1fr; text-align: center; padding-top: 7rem; }
   .hero__content { display: flex; flex-direction: column; align-items: center; }
   .hero__bio { margin-inline: auto; }
