@@ -38,8 +38,8 @@ const PERFIL = {
 
   // ☎️ Contacto (los mismos datos que usa www.appsromero.com)
   correo: "romerorayo2402@gmail.com",   // también recibe los mensajes del formulario
-  whatsapp: "525521532208",              // solo números con lada
-  whatsappTexto: "+52 55 2153 2208",     // como se muestra
+  whatsapp: "525660253036",              // solo números con lada
+  whatsappTexto: "+52 56 6025 3036",     // como se muestra
   linkedin: "https://www.linkedin.com/in/juan-carlos-romero-1b2497358/",
 
   stats: [
