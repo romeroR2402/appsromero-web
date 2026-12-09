@@ -8,10 +8,15 @@ import { sb, useAdmin } from './data.jsx';
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
 export function Productos({ param, go }) {
-  const { products } = useAdmin();
+  const { products, orders, refresh, notify } = useAdmin();
   const [q, setQ] = useState('');
   const [cond, setCond] = useState('all');
   const [edit, setEditState] = useState(null);
+  // Selección múltiple
+  const [selMode, setSelMode] = useState(false);
+  const [sel, setSel] = useState(() => new Set());
+  const [confirmar, setConfirmar] = useState(null); // 'eliminar' | 'ocultar'
+  const [busy, setBusy] = useState(false);
   // Abrir un producto directo desde un enlace (#productos/<id>), por ejemplo desde un pedido o desde la tienda
   const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
   useEffect(() => {
@@ -26,6 +31,50 @@ export function Productos({ param, go }) {
   }, [products, q, cond]);
   const valorInv = products.filter((p) => p.activo).reduce((s, p) => s + p.precio * p.stock, 0);
 
+  // Productos con pedidos sin terminar: no se pueden borrar (el cliente está esperando su entrega)
+  const enCurso = useMemo(() => {
+    const ids = new Set();
+    orders.filter((o) => !['entregado', 'cancelado'].includes(o.estado)).forEach((o) => o.items.forEach((i) => ids.add(i.id)));
+    return ids;
+  }, [orders]);
+  const vendidosAlgunaVez = useMemo(() => {
+    const ids = new Set(); orders.forEach((o) => o.items.forEach((i) => ids.add(i.id))); return ids;
+  }, [orders]);
+
+  const toggle = (id) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
+  const todosVisiblesSel = list.length > 0 && list.every((p) => sel.has(p.id));
+  const toggleTodos = () => setSel((s) => { const n = new Set(s); if (todosVisiblesSel) list.forEach((p) => n.delete(p.id)); else list.forEach((p) => n.add(p.id)); return n; });
+  const salirSel = () => { setSelMode(false); setSel(new Set()); setConfirmar(null); };
+  const elegidos = products.filter((p) => sel.has(p.id));
+  const bloqueados = elegidos.filter((p) => enCurso.has(p.id));
+  const borrables = elegidos.filter((p) => !enCurso.has(p.id));
+  const abrir = (p) => (selMode ? toggle(p.id) : setEdit(toForm(p)));
+
+  const ocultar = async () => {
+    setBusy(true);
+    const { error } = await sb.from('fg_productos').update({ activo: false }).in('id', elegidos.map((p) => p.id));
+    setBusy(false);
+    if (error) return notify(errMsg(error));
+    notify(`${elegidos.length} producto(s) ocultos de la tienda`); salirSel(); refresh();
+  };
+  const eliminar = async () => {
+    if (!borrables.length) return;
+    setBusy(true);
+    const ids = borrables.map((p) => p.id);
+    const { data, error } = await sb.from('fg_productos').delete().in('id', ids).select('id');
+    if (error) { setBusy(false); return notify(errMsg(error)); }
+    // Borrar fotos sólo de productos que nunca aparecieron en un pedido (los pedidos viejos siguen mostrando su foto)
+    const rutas = borrables.filter((p) => !vendidosAlgunaVez.has(p.id)).flatMap((p) => p.imagenes)
+      .map((u) => (u.split('/object/public/fg-fotos/')[1] || '')).filter(Boolean).map(decodeURIComponent);
+    if (rutas.length) await sb.storage.from('fg-fotos').remove(rutas);
+    setBusy(false);
+    notify(`Se eliminaron ${data?.length ?? ids.length} producto(s)`); salirSel(); refresh();
+  };
+
+  const Check = ({ p }) => selMode && (
+    <span className={`sel-box ${sel.has(p.id) ? 'on' : ''}`} aria-hidden="true">{sel.has(p.id) && <I.Check size={14} />}</span>
+  );
+
   return (
     <>
       <div className="kpis compact">
@@ -35,31 +84,54 @@ export function Productos({ param, go }) {
       </div>
       <div className="toolbar">
         <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar productos" /></label>
-        <button className="btn" onClick={() => setEdit({ ...EMPTY })}><I.Plus size={18} /> Nuevo producto</button>
+        {!selMode && <button className="btn" onClick={() => setEdit({ ...EMPTY })}><I.Plus size={18} /> Nuevo producto</button>}
+        <button className={`btn ${selMode ? '' : 'ghost'}`} onClick={() => (selMode ? salirSel() : setSelMode(true))}>
+          {selMode ? <><I.Close size={18} /> Terminar selección</> : <><I.Check size={18} /> Seleccionar</>}
+        </button>
       </div>
       <Chips label="Filtro" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' },
         ...Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label })), { value: 'agotados', label: 'Agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
+
+      {selMode && (
+        <div className="sel-bar" role="region" aria-label="Productos seleccionados">
+          <label className="check sel-all">
+            <input type="checkbox" checked={todosVisiblesSel} onChange={toggleTodos} />
+            <span>{todosVisiblesSel ? 'Quitar todos' : `Seleccionar todos (${list.length})`}</span>
+          </label>
+          <b>{sel.size} seleccionado(s)</b>
+          <div className="sel-actions">
+            <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setConfirmar('ocultar')}>Ocultar</button>
+            <button className="btn sm danger-solid" disabled={!sel.size || busy} onClick={() => setConfirmar('eliminar')}><I.Trash size={16} /> Eliminar</button>
+          </div>
+        </div>
+      )}
+
       {!list.length && <p className="muted pad">No hay productos con este filtro.</p>}
       <ul className="prod-cards">
         {list.map((p) => (
-          <li key={p.id}><button onClick={() => setEdit(toForm(p))}>
+          <li key={p.id}><button className={selMode && sel.has(p.id) ? 'picked' : ''} onClick={() => abrir(p)} aria-pressed={selMode ? sel.has(p.id) : undefined}>
+            <Check p={p} />
             <Img src={p.imagenes[0]} alt="" className="thumb sm" />
             <div className="grow">
               <b>{p.nombre}</b>
-              <div className="pc-meta"><ConditionBadge c={p.condicion} solid />{!p.activo && <span className="status bad">Oculto</span>}{p.stock === 0 && <span className="status bad">Agotado</span>}</div>
+              <div className="pc-meta"><ConditionBadge c={p.condicion} solid />{!p.activo && <span className="status bad">Oculto</span>}{p.stock === 0 && <span className="status bad">Agotado</span>}{selMode && enCurso.has(p.id) && <span className="status warn">Pedido en curso</span>}</div>
               <div className="pc-price"><strong>{money(p.precio)}</strong>{p.precio_antes && <s className="muted small">{money(p.precio_antes)}</s>}<span className="muted small">· Stock {p.stock}</span></div>
             </div>
-            <span className="pc-edit" aria-hidden="true">Editar</span>
+            {!selMode && <span className="pc-edit" aria-hidden="true">Editar</span>}
           </button></li>
         ))}
       </ul>
       <div className="table-wrap">
         <table className="table">
-          <thead><tr><th>Producto</th><th>Estado</th><th className="num">Precio</th><th className="num">Margen</th><th className="num">Stock</th><th className="num">Vendidos</th><th>Visible</th></tr></thead>
+          <thead><tr>
+            {selMode && <th className="sel-col"><input type="checkbox" aria-label="Seleccionar todos" checked={todosVisiblesSel} onChange={toggleTodos} /></th>}
+            <th>Producto</th><th>Estado</th><th className="num">Precio</th><th className="num">Margen</th><th className="num">Stock</th><th className="num">Vendidos</th><th>Visible</th>
+          </tr></thead>
           <tbody>
             {list.map((p) => (
-              <tr key={p.id} onClick={() => setEdit(toForm(p))} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setEdit(toForm(p))}>
-                <td><div className="prod-cell"><Img src={p.imagenes[0]} alt="" className="thumb xs" /><div><b>{p.nombre}</b><small className="muted">{p.categoria}</small></div></div></td>
+              <tr key={p.id} className={selMode && sel.has(p.id) ? 'picked' : ''} onClick={() => abrir(p)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && abrir(p)}>
+                {selMode && <td className="sel-col" onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Seleccionar ${p.nombre}`} checked={sel.has(p.id)} onChange={() => toggle(p.id)} /></td>}
+                <td><div className="prod-cell"><Img src={p.imagenes[0]} alt="" className="thumb xs" /><div><b>{p.nombre}</b><small className="muted">{p.categoria}{selMode && enCurso.has(p.id) ? ' · pedido en curso' : ''}</small></div></div></td>
                 <td><ConditionBadge c={p.condicion} solid /></td>
                 <td className="num">{money(p.precio)}</td>
                 <td className="num">{p.costo != null ? `${Math.round(((p.precio - p.costo) / p.precio) * 100)}%` : <span className="muted">—</span>}</td>
@@ -71,6 +143,32 @@ export function Productos({ param, go }) {
           </tbody>
         </table>
       </div>
+
+      <Sheet open={confirmar === 'eliminar'} onClose={() => setConfirmar(null)} title="Eliminar productos">
+        <div className="danger-alert" role="alertdialog" aria-live="assertive">
+          <I.Alert size={22} />
+          <div>
+            <b>{borrables.length ? `Se eliminarán ${borrables.length} producto${borrables.length === 1 ? '' : 's'}.` : 'No se puede eliminar ninguno.'}</b>
+            {borrables.length > 0 && <p>Esta acción <b>no se puede deshacer</b>: los productos y sus fotos no podrán recuperarse. Los pedidos ya hechos conservan su registro.</p>}
+          </div>
+        </div>
+        {borrables.length > 0 && <ul className="del-list">{borrables.slice(0, 8).map((p) => <li key={p.id}>{p.nombre}</li>)}{borrables.length > 8 && <li className="muted">y {borrables.length - 8} más…</li>}</ul>}
+        {bloqueados.length > 0 && (
+          <p className="warn-box"><b>{bloqueados.length} no se eliminará{bloqueados.length === 1 ? '' : 'n'}</b> porque tiene{bloqueados.length === 1 ? '' : 'n'} un pedido en curso: {bloqueados.map((p) => p.nombre).join(', ')}. Termina o cancela ese pedido primero, o mejor ocúltalo.</p>
+        )}
+        <p className="hint">¿Sólo quieres que ya no se vean? Usa <b>Ocultar</b>: no se pierde nada y puedes volver a mostrarlos.</p>
+        <div className="row2 sheet-actions">
+          <button className="btn ghost" onClick={() => setConfirmar(null)}>Cancelar</button>
+          <button className="btn danger-solid" disabled={busy || !borrables.length} onClick={eliminar}>{busy ? 'Eliminando…' : `Sí, eliminar ${borrables.length}`}</button>
+        </div>
+      </Sheet>
+      <Sheet open={confirmar === 'ocultar'} onClose={() => setConfirmar(null)} title="Ocultar productos">
+        <p>Se ocultarán <b>{elegidos.length}</b> producto(s) de la tienda. No se borra nada: puedes volver a mostrarlos desde el filtro “Ocultos”.</p>
+        <div className="row2 sheet-actions">
+          <button className="btn ghost" onClick={() => setConfirmar(null)}>Cancelar</button>
+          <button className="btn" disabled={busy} onClick={ocultar}>Sí, ocultar {elegidos.length}</button>
+        </div>
+      </Sheet>
       {edit && <Editor initial={edit} onClose={() => setEdit(null)} />}
     </>
   );
