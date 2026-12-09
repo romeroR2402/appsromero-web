@@ -168,3 +168,11 @@ body { background: var(--surface-2); }
 .danger-alert p { margin: 6px 0 0; color: var(--ink); font-size: 14px; }
 .del-list { margin: 12px 0 0; padding-left: 20px; font-size: 14px; color: var(--ink-2); display: grid; gap: 2px; }
 @media (max-width: 900px) { .sel-bar { top: auto; bottom: 12px; position: sticky; } .sel-actions { margin-left: 0; width: 100%; } .sel-actions .btn { flex: 1; } }
+
+/* Editor de opciones de entrega */
+.zonas-edit { display: grid; gap: 12px; }
+.zona-edit { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--surface-2); }
+.zona-edit.off { opacity: .6; }
+.ze-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ze-tools { display: flex; gap: 2px; }
+.zona-edit .field .lbl { margin-top: 10px; }

@@ -11,7 +11,7 @@ const fechaAviso = new Date(AVISO_VERSION + 'T12:00:00').toLocaleDateString('es-
 export function AvisoCorto({ go }) {
   return (
     <p className="aviso-corto">
-      <I.Shield size={14} /> Usamos tu nombre, correo y WhatsApp sólo para tu cuenta, tus pedidos y su entrega. No vendemos tus datos.{' '}
+      <I.Shield size={14} /> Usamos tu nombre, correo, WhatsApp y, si eliges paquetería, tu dirección, sólo para tu cuenta, tus pedidos y su entrega. No vendemos tus datos.{' '}
       <button type="button" className="link inline" onClick={() => go('/privacidad')}>Aviso de privacidad</button>
     </p>
   );
@@ -29,7 +29,7 @@ export function AvisoPrivacidad({ back, go }) {
       <section className="toc box">
         <b>En resumen</b>
         <ul>
-          <li>Pedimos sólo lo necesario para venderte y entregarte: nombre, correo y WhatsApp.</li>
+          <li>Pedimos sólo lo necesario para venderte y entregarte: nombre, correo y WhatsApp, y tu dirección sólo si eliges envío por paquetería.</li>
           <li>No pedimos datos de tarjeta, bancarios ni datos sensibles.</li>
           <li>No vendemos ni rentamos tus datos.</li>
           <li>Puedes ver, corregir, descargar o pedir que borremos tus datos desde <b>Mi cuenta → Privacidad y mis datos</b>.</li>
@@ -43,7 +43,8 @@ export function AvisoPrivacidad({ back, go }) {
       <h2>2. Qué datos recabamos</h2>
       <ul>
         <li><b>Identificación y contacto:</b> nombre, correo electrónico y número de WhatsApp.</li>
-        <li><b>De tus compras:</b> productos, montos, forma de pago elegida (transferencia o efectivo), día y horario de entrega, notas que nos dejes y el historial de cada pedido.</li>
+        <li><b>De tus compras:</b> productos, montos, forma de pago elegida (transferencia o efectivo), forma de entrega, estación o lugar de entrega, día y horario, notas que nos dejes, número de guía y el historial de cada pedido.</li>
+        <li><b>Dirección de envío:</b> calle y número, colonia, código postal, ciudad, estado y referencias, <b>sólo si eliges envío por paquetería</b>.</li>
         <li><b>De atención:</b> los reportes de problemas (casos) que abras y nuestras respuestas.</li>
         <li><b>Técnicos:</b> la sesión de tu cuenta y, en tu propio dispositivo, el carrito, favoritos y búsquedas recientes (ver punto 7).</li>
       </ul>
@@ -54,7 +55,8 @@ export function AvisoPrivacidad({ back, go }) {
       <ul>
         <li>Crear y administrar tu cuenta.</li>
         <li>Registrar, apartar y dar seguimiento a tus pedidos.</li>
-        <li>Verificar tu pago y coordinar la entrega en {ajustes?.punto || 'el punto de entrega'}, incluido el código de entrega.</li>
+        <li>Verificar tu pago y coordinar la entrega en {ajustes?.punto || 'el punto de entrega'} o en el lugar que elijas, incluido el código de entrega.</li>
+        <li>Si eliges paquetería: cotizar la guía, generar el envío y darte el número de rastreo.</li>
         <li>Atender aclaraciones, cambios, devoluciones y reportes de problemas.</li>
         <li>Prevenir fraudes y mantener segura la tienda.</li>
         <li>Cumplir obligaciones legales y fiscales.</li>
@@ -71,6 +73,7 @@ export function AvisoPrivacidad({ back, go }) {
         <li><b>Supabase</b>: base de datos e inicio de sesión (servidores en Estados Unidos).</li>
         <li><b>GitHub Pages</b>: publica el sitio web.</li>
         <li><b>WhatsApp (Meta)</b>: sólo si tú eliges escribirnos o enviarnos tu comprobante por ese medio.</li>
+        <li><b>Empresa de paquetería</b>: sólo si eliges envío por paquetería; recibe tu nombre, teléfono y dirección para entregarte el paquete.</li>
       </ul>
       <p>Podríamos entregar datos a autoridades cuando una ley o una orden lo exija.</p>
 

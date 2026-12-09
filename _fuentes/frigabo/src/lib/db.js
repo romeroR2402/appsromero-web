@@ -67,7 +67,7 @@ export function errMsg(e) {
 }
 
 // Privacidad
-export const AVISO_VERSION = '2026-11-25';
+export const AVISO_VERSION = '2026-12-09';
 export const SOLICITUD_TIPOS = {
   acceso: { label: 'Acceso', hint: 'Saber qué datos tenemos y cómo los usamos.' },
   rectificacion: { label: 'Rectificación', hint: 'Corregir datos inexactos o incompletos.' },

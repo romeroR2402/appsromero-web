@@ -202,7 +202,7 @@ export function PedidosScreen({ go }) {
       <Img src={o.items[0]?.imagen} alt="" className="thumb sm" />
       <div className="grow"><b className="mono">{o.folio}</b>
         <small className="muted">{o.items.reduce((s, i) => s + i.qty, 0)} artículo(s) · {money(o.total)}</small>
-        {!['entregado', 'cancelado'].includes(o.estado) && <small><I.Clock size={13} /> Entrega {fmtDay(o.dia)} · {o.horario}</small>}
+        {!['entregado', 'cancelado'].includes(o.estado) && <small><I.Clock size={13} /> {o.entrega_tipo === 'paqueteria' ? 'Envío por paquetería' : `Entrega ${fmtDay(o.dia)} · ${o.horario}`}</small>}
       </div>
       <StatusPill s={o.estado} />
     </button></li>
@@ -227,18 +227,21 @@ function CopyField({ label, value, display }) {
 }
 
 const PASOS = ['Pedido recibido', 'Pago verificado', 'Listo para entregar', 'Entregado'];
+const PASOS_PAQ = ['Pedido recibido', 'Pago verificado', 'Enviado por paquetería', 'Entregado'];
 function Timeline({ o }) {
+  const pasos = o.entrega_tipo === 'paqueteria' ? PASOS_PAQ : PASOS;
   const paso = ESTADOS[o.estado].paso;
   const when = (estado) => o.historial.find((h) => h.estado === estado)?.fecha;
   const fechas = [o.creado, when('pagado'), when('listo'), when('entregado')];
   if (o.estado === 'cancelado') return <p className="err-box"><I.Close size={16} /> Pedido cancelado {when('cancelado') && `el ${fmtDateTime(when('cancelado'))}`}. El stock se liberó.</p>;
   return (
     <ol className="timeline">
-      {PASOS.map((t, i) => (
+      {pasos.map((t, i) => (
         <li key={t} className={i <= paso ? 'done' : i === paso + 1 ? 'next' : ''}>
           <span className="dot">{i <= paso ? <I.Check size={12} /> : null}</span>
           <div><b>{t}</b>{i <= paso && fechas[i] && <small>{fmtDateTime(fechas[i])}</small>}
-            {i === 3 && i > paso && <small>Programado: {fmtDay(o.dia)} · {o.horario}</small>}</div>
+            {i === 2 && o.guia && <small>Guía: {o.guia}</small>}
+            {i === 3 && i > paso && o.entrega_tipo !== 'paqueteria' && <small>Programado: {fmtDay(o.dia)} · {o.horario}</small>}</div>
         </li>
       ))}
     </ol>
@@ -274,8 +277,11 @@ export function PedidoScreen({ folio, go }) {
     if (error) return notify(errMsg(error));
     notify('Pedido cancelado'); load(); loadProducts();
   };
+  const paq = o.entrega_tipo === 'paqueteria';
+  const lugarEntrega = o.entrega_tipo === 'lugar' ? `${o.entrega_lugar} (${o.entrega_nombre})` : (o.entrega_lugar || ajustes.punto);
   const msg = [`Hola Fri & Gabo, hice el pedido *${o.folio}*`, ...o.items.map((i) => `• ${i.qty} × ${i.nombre} (${money(i.precio)})`),
-    `Total: ${money(o.total)}`, `Entrega: ${fmtDay(o.dia)} ${o.horario} en ${ajustes.punto}`,
+    ...(Number(o.envio) > 0 ? [`Envío: ${money(o.envio)}`] : []), `Total: ${money(o.total)}`,
+    paq ? `Envío por paquetería a: ${o.entrega_lugar}. Quedo pendiente de la cotización de la guía.` : `Entrega: ${fmtDay(o.dia)} ${o.horario} en ${lugarEntrega}`,
     o.pago === 'transferencia' ? 'Adjunto mi comprobante de transferencia.' : 'Pagaré en efectivo al recibir.'].join('\n');
   const wa = ajustes.whatsapp ? `https://wa.me/52${ajustes.whatsapp}?text=${encodeURIComponent(msg)}` : null;
   const activo = !['entregado', 'cancelado'].includes(o.estado);
@@ -286,7 +292,8 @@ export function PedidoScreen({ folio, go }) {
       <div className="order-hero">
         <h2 className="mono">{o.folio}</h2>
         <StatusPill s={o.estado} />
-        {activo && <p className="eta"><I.Clock size={16} /> Entrega <b>{fmtDay(o.dia)} · {o.horario}</b> {daysUntil(o.dia) && `(${daysUntil(o.dia)})`}</p>}
+        {activo && !paq && <p className="eta"><I.Clock size={16} /> Entrega <b>{fmtDay(o.dia)} · {o.horario}</b> {daysUntil(o.dia) && `(${daysUntil(o.dia)})`}</p>}
+        {activo && paq && <p className="eta"><I.Box size={16} /> Envío por paquetería</p>}
       </div>
       <Timeline o={o} />
 
@@ -302,11 +309,22 @@ export function PedidoScreen({ folio, go }) {
         </section>
       )}
 
-      {activo && (
+      {activo && !paq && (
         <section className="box">
-          <div className="box-head"><I.Pin size={18} /><b>Entrega</b></div>
-          <p><b>{ajustes.punto}</b><br /><span className="muted small">{ajustes.punto_detalle}</span></p>
+          <div className="box-head"><I.Pin size={18} /><b>Entrega · {o.entrega_nombre || 'Metro Iztacalco'}</b></div>
+          {o.entrega_tipo === 'lugar'
+            ? <p><b>{o.entrega_lugar}</b><br /><span className="muted small">Te confirmamos el punto exacto dentro de la estación por WhatsApp.</span></p>
+            : <p><b>{ajustes.punto}</b><br /><span className="muted small">{ajustes.punto_detalle}</span></p>}
           <div className="pickup"><small>Código de entrega · díselo al vendedor</small><b className="mono">{o.codigo_entrega}</b></div>
+        </section>
+      )}
+      {paq && o.estado !== 'cancelado' && (
+        <section className="box">
+          <div className="box-head"><I.Box size={18} /><b>Envío por paquetería</b></div>
+          <p className="small">{o.entrega_lugar}{o.direccion?.referencias ? <><br /><span className="muted">Referencias: {o.direccion.referencias}</span></> : null}</p>
+          {o.guia
+            ? <div className="pickup"><small>Número de guía</small><b className="mono">{o.guia}</b></div>
+            : <p className="note small">El costo de la guía lo pagas aparte. Te mandamos la cotización por WhatsApp y, al pagarla, aquí aparecerá tu número de guía.</p>}
         </section>
       )}
 
@@ -316,6 +334,10 @@ export function PedidoScreen({ folio, go }) {
             <div className="grow"><span>{i.qty} × {i.nombre}</span><small className="muted"><ConditionBadge c={i.condicion} /> {i.talla && `Talla ${i.talla}`}</small></div>
             <span>{money(i.precio * i.qty)}</span></div>
         ))}
+        {(Number(o.envio) > 0 || o.entrega_tipo !== 'punto') && (<>
+          <div className="sum-row sub"><span>Subtotal</span><span>{money(o.subtotal ?? o.total)}</span></div>
+          <div className="sum-row"><span>Entrega · {o.entrega_nombre}</span><span>{paq ? 'Guía aparte' : Number(o.envio) > 0 ? money(o.envio) : 'Gratis'}</span></div>
+        </>)}
         <div className="sum-row total"><span>Total · {o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
       </div>
 

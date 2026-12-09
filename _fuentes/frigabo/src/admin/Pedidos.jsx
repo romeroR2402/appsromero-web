@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ESTADOS, errMsg, fmtDateTime, fmtDay, money } from '../lib/db.js';
 import { cleanText } from '../security.js';
-import { Chips, ConditionBadge, Img, Sheet, StatusPill } from '../components/UI.jsx';
+import { Chips, ConditionBadge, Field, Img, Sheet, StatusPill } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
 
@@ -40,7 +40,7 @@ export function Pedidos({ go }) {
                 <tr key={x.id} onClick={() => setSel(x.id)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && setSel(x.id)}>
                   <td><b className="mono">{x.folio}</b><small className="muted">{fmtDateTime(x.creado)}</small></td>
                   <td>{x.nombre}<small className="muted">{x.telefono}</small></td>
-                  <td>{fmtDay(x.dia)}<small className="muted">{x.horario}</small></td>
+                  <td>{x.entrega_tipo === 'paqueteria' ? <>Paquetería<small className="muted">{x.guia ? `Guía ${x.guia}` : 'Sin guía'}</small></> : <>{fmtDay(x.dia)} · {x.horario}<small className="muted">{x.entrega_tipo === 'lugar' ? x.entrega_lugar : (x.entrega_nombre || 'Metro Iztacalco')}{Number(x.envio) > 0 ? ` · +${money(x.envio)}` : ''}</small></>}</td>
                   <td>{x.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
                   <td className="num"><b>{money(x.total)}</b></td>
                   <td><StatusPill s={x.estado} /></td>
@@ -59,6 +59,9 @@ function PedidoDetalle({ o, onClose, go }) {
   const { refresh, notify, ajustes } = useAdmin();
   const [code, setCode] = useState('');
   const [nota, setNota] = useState(o.nota_admin);
+  const [guia, setGuia] = useState(o.guia || '');
+  const paq = o.entrega_tipo === 'paqueteria';
+  const copiar = async (t) => { try { await navigator.clipboard.writeText(t); notify('Copiado'); } catch { notify('No se pudo copiar'); } };
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null);
 
@@ -79,7 +82,7 @@ function PedidoDetalle({ o, onClose, go }) {
       ? { label: 'Marcar pago verificado', run: () => setConfirm('pagado') }
       : { label: 'Confirmar pedido', run: () => update({ estado: 'pagado' }, 'Pedido confirmado') });
   }
-  if (o.estado === 'pagado') acciones.push({ label: 'Marcar listo para entregar', run: () => update({ estado: 'listo' }, 'Pedido listo') });
+  if (o.estado === 'pagado' && !paq) acciones.push({ label: 'Marcar listo para entregar', run: () => update({ estado: 'listo' }, 'Pedido listo') });
 
   return (
     <Sheet open onClose={onClose} title={o.folio} wide>
@@ -92,8 +95,14 @@ function PedidoDetalle({ o, onClose, go }) {
             <a className="btn wa sm" href={`https://wa.me/52${o.telefono}?text=${encodeURIComponent(waMsg)}`} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
           </section>
           <section className="box">
-            <div className="box-head"><I.Pin size={18} /><b>Entrega {fmtDay(o.dia)} · {o.horario}</b></div>
-            <p className="small muted">{ajustes?.punto}</p>
+            {paq ? (<>
+              <div className="box-head"><I.Box size={18} /><b className="grow">Envío por paquetería</b><button className="link small" onClick={() => copiar(`${o.nombre}\nTel. ${o.telefono}\n${o.entrega_lugar}${o.direccion?.referencias ? `\nRef: ${o.direccion.referencias}` : ''}`)}>Copiar dirección</button></div>
+              <p className="small">{o.entrega_lugar}{o.direccion?.referencias && <><br /><span className="muted">Referencias: {o.direccion.referencias}</span></>}</p>
+              <p className="hint">El cliente paga la guía aparte. Cotízala, mándale el costo por WhatsApp y captura aquí el número de guía al enviarlo.</p>
+            </>) : (<>
+              <div className="box-head"><I.Pin size={18} /><b>Entrega {fmtDay(o.dia)} · {o.horario}</b></div>
+              <p className="small"><b>{o.entrega_nombre || 'Metro Iztacalco'}</b>{o.entrega_tipo === 'lugar' && <> · {o.entrega_lugar}</>}{Number(o.envio) > 0 && <span className="muted"> · envío {money(o.envio)}</span>}</p>
+            </>)}
             {o.nota && <p className="note">Nota del cliente: “{o.nota}”</p>}
           </section>
           <div className="summary">
@@ -103,6 +112,10 @@ function PedidoDetalle({ o, onClose, go }) {
                 <div className="grow"><span>{i.qty} × {i.nombre}</span><small className="muted"><ConditionBadge c={i.condicion} /> {i.talla && `Talla ${i.talla}`} · <span className="link inline">Editar artículo</span></small></div>
                 <span>{money(i.precio * i.qty)}</span></button>
             ))}
+            {(Number(o.envio) > 0 || paq) && (<>
+              <div className="sum-row sub"><span>Subtotal</span><span>{money(o.subtotal ?? o.total)}</span></div>
+              <div className="sum-row"><span>Entrega · {o.entrega_nombre}</span><span>{paq ? 'Guía a cargo del cliente' : money(o.envio)}</span></div>
+            </>)}
             <div className="sum-row total"><span>Total · {o.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
           </div>
         </div>
@@ -111,9 +124,21 @@ function PedidoDetalle({ o, onClose, go }) {
             <p className="warn-box"><I.Shield size={16} /> Marca el pago sólo cuando veas en <b>tu app del banco</b> un depósito de <b>{money(o.total)}</b> con concepto <b>{o.folio}</b>. Una captura de pantalla no es prueba.
               {o.vence && <><br />Apartado vence: {fmtDateTime(o.vence)}</>}</p>
           )}
-          {!cerrado && (
+          {!cerrado && paq && (
             <section className="box">
-              <div className="box-head"><I.Lock size={18} /><b>Entregar en el metro</b></div>
+              <div className="box-head"><I.Box size={18} /><b>Enviar por paquetería</b></div>
+              <Field label="Número de guía (paquetería y número)" hint="El cliente lo verá en su pedido para rastrear su paquete.">
+                <input className="input mono" maxLength={120} placeholder="Ej. Estafeta 1234567890" value={guia} onChange={(e) => setGuia(e.target.value)} />
+              </Field>
+              <button className="btn full" disabled={busy || o.estado === 'pago_pendiente' || cleanText(guia, 120).length < 4}
+                onClick={() => update({ guia: cleanText(guia, 120), estado: o.estado === 'pagado' ? 'listo' : o.estado }, 'Guía guardada: pedido enviado')}><I.Box size={18} /> Guardar guía y marcar enviado</button>
+              {o.estado === 'pago_pendiente' && <p className="hint">Primero verifica el pago del pedido.</p>}
+              {o.estado === 'listo' && <button className="btn ghost full" disabled={busy} onClick={() => update({ estado: 'entregado' }, 'Pedido entregado')}><I.Check size={18} /> El paquete ya fue entregado</button>}
+            </section>
+          )}
+          {!cerrado && !paq && (
+            <section className="box">
+              <div className="box-head"><I.Lock size={18} /><b>{o.entrega_tipo === 'lugar' ? `Entregar en ${o.entrega_lugar}` : 'Entregar en el metro'}</b></div>
               <p className="small muted">Pide al cliente su código de 4 dígitos.{o.pago === 'efectivo' && ' Cobra en efectivo antes de entregar.'}</p>
               <input className="input center mono" inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="Código de entrega" />
               {code.length === 4 && <p className={codeOk ? 'ok-text' : 'err'}>{codeOk ? '✓ Código correcto' : '✗ No coincide. No entregues.'}</p>}

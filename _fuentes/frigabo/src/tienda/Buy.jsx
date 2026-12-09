@@ -104,25 +104,40 @@ function nextDays(n) {
   return out;
 }
 
+export const costoTexto = (z) => (z.tipo === 'paqueteria' ? 'Guía a tu cargo' : Number(z.costo) > 0 ? money(z.costo) : 'Gratis');
+const DIR0 = { calle: '', colonia: '', cp: '', ciudad: '', estado: '', referencias: '' };
+
 export function Checkout({ go, back }) {
   const { cart, cartTotal, clearCart, ajustes, perfil, user, loadProducts, loadPerfil } = useStore();
   const days = nextDays(6);
   const transferOk = ajustes && isValidClabe(ajustes.clabe);
-  const [form, setForm] = useState({ nombre: '', telefono: '', dia: days[0], horario: '', pago: 'transferencia', nota: '', ok: false });
+  const zonas = (ajustes?.entregas || []).filter((z) => z.activo !== false);
+  const [form, setForm] = useState({ nombre: '', telefono: '', dia: days[0], horario: '', pago: 'transferencia', nota: '', ok: false, zona: '', lugar: '', dir: DIR0 });
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const [serverErr, setServerErr] = useState('');
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  const setDir = (k) => (e) => setForm((f) => ({ ...f, dir: { ...f.dir, [k]: k === 'cp' ? onlyDigits(e.target.value, 5) : e.target.value } }));
   useEffect(() => { if (perfil) setForm((f) => ({ ...f, nombre: f.nombre || perfil.nombre, telefono: f.telefono || perfil.telefono })); }, [perfil]);
-  useEffect(() => { if (ajustes) setForm((f) => ({ ...f, horario: f.horario || ajustes.horarios[0], pago: transferOk ? f.pago : 'efectivo' })); }, [ajustes, transferOk]);
+  useEffect(() => { if (ajustes) setForm((f) => ({ ...f, horario: f.horario || ajustes.horarios[0], pago: transferOk ? f.pago : 'efectivo', zona: f.zona || zonas[0]?.id || '' })); }, [ajustes, transferOk]);
 
   if (!user) { go('/cuenta?next=/checkout', { replace: true }); return null; }
   if (!cart.length) return <div className="screen narrow"><Header title="Entrega y pago" onBack={back} /><Empty title="No hay nada que pagar" text="Agrega productos a tu carrito." /></div>;
   if (!ajustes) return <div className="screen"><Spinner /></div>;
 
+  const zona = zonas.find((z) => z.id === form.zona) || zonas[0];
+  const paq = zona?.tipo === 'paqueteria';
+  const envio = zona && !paq ? Number(zona.costo) || 0 : 0;
+  const total = cartTotal + envio;
+  const pago = paq ? 'transferencia' : form.pago;
+  const d = form.dir;
   const errors = {
     nombre: cleanText(form.nombre, 80).length < 3 ? 'Escribe tu nombre (mín. 3 letras).' : '',
     telefono: !isValidPhone(form.telefono) ? 'WhatsApp de 10 dígitos.' : '',
+    lugar: zona?.tipo === 'lugar' && cleanText(form.lugar, 120).length < 3 ? 'Escribe la estación o lugar de entrega.' : '',
+    dir: paq && (cleanText(d.calle, 120).length < 5 || cleanText(d.colonia, 80).length < 3 || !/^\d{5}$/.test(d.cp) || cleanText(d.ciudad, 80).length < 3 || cleanText(d.estado, 40).length < 3)
+      ? 'Completa calle y número, colonia, código postal (5 dígitos), ciudad y estado.' : '',
+    pagoPaq: paq && !transferOk ? 'Por ahora no podemos recibir transferencias; elige otra forma de entrega.' : '',
     ok: !form.ok ? 'Necesitamos tu confirmación.' : '',
     aviso: perfil?.aviso_version !== AVISO_VERSION ? 'Acepta el aviso de privacidad (arriba) para continuar.' : '',
   };
@@ -132,11 +147,16 @@ export function Checkout({ go, back }) {
     setTouched(true); setServerErr('');
     if (!valid || sending) return;
     setSending(true);
-    // El servidor recalcula precios, valida stock y genera folio + código de entrega.
+    // El servidor recalcula precios y costo de envío, valida stock y genera folio + código de entrega.
     const { data, error } = await sb.rpc('fg_crear_pedido', {
       p_items: cart.map((x) => ({ id: x.id, qty: x.qty, color: x.color || '', talla: x.talla || '' })),
-      p_dia: form.dia, p_horario: form.horario, p_pago: form.pago,
+      p_dia: paq ? null : form.dia, p_horario: paq ? null : form.horario, p_pago: pago,
       p_nombre: cleanText(form.nombre, 80), p_telefono: onlyDigits(form.telefono), p_nota: cleanText(form.nota, 200),
+      p_entrega: {
+        id: zona.id,
+        lugar: zona.tipo === 'lugar' ? cleanText(form.lugar, 120) : '',
+        direccion: paq ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k, cleanText(v, k === 'referencias' ? 200 : 120)])) : null,
+      },
     });
     setSending(false);
     if (error) { setServerErr(errMsg(error)); loadProducts(); return; }
@@ -148,19 +168,61 @@ export function Checkout({ go, back }) {
     <div className="screen narrow checkout">
       <Header title="Entrega y pago" onBack={back} />
       <ConsentimientoPendiente go={go} />
-      <section className="box">
-        <div className="box-head"><I.Pin size={18} /><b>Punto de entrega</b></div>
-        <p><b>{ajustes.punto}</b><br /><span className="muted small">{ajustes.punto_detalle}</span></p>
-      </section>
-      <label className="lbl">Día</label>
-      <div className="chips" role="radiogroup" aria-label="Día">
-        {days.map((d) => <button key={d} role="radio" aria-checked={form.dia === d} className={`chip ${form.dia === d ? 'on' : ''}`} onClick={() => set('dia')(d)}>{fmtDay(d)}</button>)}
+
+      <label className="lbl">¿Cómo quieres recibirlo?</label>
+      <div className="zonas" role="radiogroup" aria-label="Forma de entrega">
+        {zonas.map((z) => (
+          <button key={z.id} type="button" role="radio" aria-checked={zona?.id === z.id} className={`zona ${zona?.id === z.id ? 'on' : ''}`} onClick={() => set('zona')(z.id)}>
+            <span className="zona-radio" aria-hidden="true" />
+            <span className="grow"><b>{z.nombre}</b>{z.descripcion && <small>{z.descripcion}</small>}</span>
+            <span className={`zona-costo ${z.tipo === 'paqueteria' ? 'paq' : Number(z.costo) > 0 ? '' : 'free'}`}>{costoTexto(z)}</span>
+          </button>
+        ))}
       </div>
-      <label className="lbl">Horario</label>
-      <div className="chips" role="radiogroup" aria-label="Horario">
-        {ajustes.horarios.map((s) => <button key={s} role="radio" aria-checked={form.horario === s} className={`chip ${form.horario === s ? 'on' : ''}`} onClick={() => set('horario')(s)}>{s}</button>)}
-      </div>
-      <Field label="Nombre de quien recoge" error={touched && errors.nombre}>
+
+      {zona?.tipo === 'punto' && (
+        <section className="box">
+          <div className="box-head"><I.Pin size={18} /><b>{ajustes.punto}</b></div>
+          <p className="muted small">{ajustes.punto_detalle}</p>
+        </section>
+      )}
+      {zona?.tipo === 'lugar' && (
+        <Field label={zona.pregunta || '¿Dónde te lo entregamos?'} error={touched && errors.lugar} hint="Lo confirmamos contigo por WhatsApp antes de la entrega.">
+          <input className={`input ${touched && errors.lugar ? 'bad' : ''}`} list={`sug-${zona.id}`} maxLength={120} placeholder={zona.sugerencias?.length ? 'Escribe o elige de la lista' : 'Ej. Metro Pantitlán, Línea 1'}
+            value={form.lugar} onChange={(e) => set('lugar')(e.target.value)} />
+          {zona.sugerencias?.length > 0 && <datalist id={`sug-${zona.id}`}>{zona.sugerencias.map((x) => <option key={x} value={x} />)}</datalist>}
+        </Field>
+      )}
+      {paq && (
+        <section className="box envio-box">
+          <div className="box-head"><I.Box size={18} /><b>Dirección de envío</b></div>
+          <p className="note small">El costo de la guía <b>no está incluido</b>: lo pagas tú. Te mandamos la cotización por WhatsApp y, al pagarla, el número de guía para rastrear tu paquete.</p>
+          <Field label="Calle y número"><input className="input" autoComplete="street-address" maxLength={120} value={d.calle} onChange={setDir('calle')} /></Field>
+          <div className="row2">
+            <Field label="Colonia"><input className="input" maxLength={80} value={d.colonia} onChange={setDir('colonia')} /></Field>
+            <Field label="Código postal"><input className="input" inputMode="numeric" autoComplete="postal-code" maxLength={5} value={d.cp} onChange={setDir('cp')} /></Field>
+          </div>
+          <div className="row2">
+            <Field label="Ciudad o municipio"><input className="input" autoComplete="address-level2" maxLength={80} value={d.ciudad} onChange={setDir('ciudad')} /></Field>
+            <Field label="Estado"><input className="input" autoComplete="address-level1" maxLength={40} value={d.estado} onChange={setDir('estado')} /></Field>
+          </div>
+          <Field label="Referencias (opcional)"><input className="input" maxLength={200} placeholder="Ej. portón negro, entre calles…" value={d.referencias} onChange={setDir('referencias')} /></Field>
+          {touched && errors.dir && <p className="err">{errors.dir}</p>}
+        </section>
+      )}
+
+      {!paq && (<>
+        <label className="lbl">Día</label>
+        <div className="chips" role="radiogroup" aria-label="Día">
+          {days.map((x) => <button key={x} role="radio" aria-checked={form.dia === x} className={`chip ${form.dia === x ? 'on' : ''}`} onClick={() => set('dia')(x)}>{fmtDay(x)}</button>)}
+        </div>
+        <label className="lbl">Horario</label>
+        <div className="chips" role="radiogroup" aria-label="Horario">
+          {ajustes.horarios.map((x) => <button key={x} role="radio" aria-checked={form.horario === x} className={`chip ${form.horario === x ? 'on' : ''}`} onClick={() => set('horario')(x)}>{x}</button>)}
+        </div>
+      </>)}
+
+      <Field label={paq ? 'Nombre de quien recibe' : 'Nombre de quien recoge'} error={touched && errors.nombre}>
         <input className={`input ${touched && errors.nombre ? 'bad' : ''}`} autoComplete="name" maxLength={80} value={form.nombre} onChange={(e) => set('nombre')(e.target.value)} />
       </Field>
       <Field label="WhatsApp" error={touched && errors.telefono}>
@@ -168,17 +230,18 @@ export function Checkout({ go, back }) {
           value={form.telefono} onChange={(e) => set('telefono')(onlyDigits(e.target.value))} />
       </Field>
       <Field label="Nota (opcional)">
-        <input className="input" maxLength={200} placeholder="Ej. llevaré playera roja" value={form.nota} onChange={(e) => set('nota')(e.target.value)} />
+        <input className="input" maxLength={200} placeholder={paq ? 'Ej. horario para recibir' : 'Ej. llevaré playera roja'} value={form.nota} onChange={(e) => set('nota')(e.target.value)} />
       </Field>
       <label className="lbl">Forma de pago</label>
       <div className="pay-opts">
-        <button className={`pay ${form.pago === 'transferencia' ? 'on' : ''}`} disabled={!transferOk} onClick={() => set('pago')('transferencia')} aria-pressed={form.pago === 'transferencia'}>
+        <button className={`pay ${pago === 'transferencia' ? 'on' : ''}`} disabled={!transferOk} onClick={() => set('pago')('transferencia')} aria-pressed={pago === 'transferencia'}>
           <b>Transferencia SPEI</b><small>{transferOk ? `Apartas tu producto ${ajustes.horas_pago} h` : 'No disponible por ahora'}</small>
         </button>
-        <button className={`pay ${form.pago === 'efectivo' ? 'on' : ''}`} onClick={() => set('pago')('efectivo')} aria-pressed={form.pago === 'efectivo'}>
-          <b>Efectivo al recibir</b><small>Pagas en el metro tras revisar</small>
+        <button className={`pay ${pago === 'efectivo' ? 'on' : ''}`} disabled={paq} onClick={() => set('pago')('efectivo')} aria-pressed={pago === 'efectivo'}>
+          <b>Efectivo al recibir</b><small>{paq ? 'No disponible con paquetería' : 'Pagas al recibir, tras revisar'}</small>
         </button>
       </div>
+      {touched && errors.pagoPaq && <p className="err">{errors.pagoPaq}</p>}
       <label className="check">
         <input type="checkbox" checked={form.ok} onChange={(e) => set('ok')(e.target.checked)} />
         <span>Entiendo el estado de cada producto (nuevo, usado o caja dañada) y lo revisaré al recibirlo.</span>
@@ -190,14 +253,17 @@ export function Checkout({ go, back }) {
         <div className="summary">
           <b className="side-title">Tu pedido</b>
           {cart.map((x) => <div key={x.key} className="sum-row"><span>{x.qty} × {x.product.nombre}</span><span>{money(x.product.precio * x.qty)}</span></div>)}
-          <div className="sum-row total"><span>Total</span><span>{money(cartTotal)}</span></div>
+          <div className="sum-row sub"><span>Subtotal</span><span>{money(cartTotal)}</span></div>
+          <div className="sum-row"><span>Entrega · {zona?.nombre}</span><span>{paq ? 'A tu cargo' : envio ? money(envio) : 'Gratis'}</span></div>
+          <div className="sum-row total"><span>Total</span><span>{money(total)}</span></div>
+          {paq && <small className="muted">+ costo de la guía de paquetería, que pagas aparte.</small>}
         </div>
         {serverErr && <p className="err-box" role="alert"><I.Alert size={16} /> {serverErr}</p>}
         <div className="buy-bar">
-          <div><small className="muted">Total</small><strong>{money(cartTotal)}</strong></div>
+          <div><small className="muted">Total{paq ? ' sin guía' : ''}</small><strong>{money(total)}</strong></div>
           <button className="btn" onClick={submit} disabled={sending}><I.Lock size={18} /> {sending ? 'Enviando…' : 'Confirmar pedido'}</button>
         </div>
-        <p className="muted small side-note"><I.Shield size={14} /> Precio y stock se confirman en el servidor al crear tu pedido.</p>
+        <p className="muted small side-note"><I.Shield size={14} /> Precio, envío y stock se confirman en el servidor al crear tu pedido.</p>
       </aside>
     </div>
   );

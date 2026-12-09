@@ -89,7 +89,7 @@ export function Casos() {
 
 export function Ajustes() {
   const { ajustes, setAjustes, notify } = useAdmin();
-  const [f, setF] = useState({ ...ajustes, horarios: ajustes.horarios.join('\n') });
+  const [f, setF] = useState({ ...ajustes, horarios: ajustes.horarios.join('\n'), entregas: (ajustes.entregas || []).map((z) => ({ ...z, costo: z.costo == null ? '' : String(z.costo), sugerencias: (z.sugerencias || []).join('\n') })) });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -103,8 +103,22 @@ export function Ajustes() {
     const horarios = f.horarios.split('\n').map((h) => cleanText(h, 30)).filter(Boolean);
     if (!horarios.length) return setErr('Agrega al menos un horario.');
     if (f.privacidad_correo && !isValidEmail(f.privacidad_correo)) return setErr('Correo de privacidad inválido.');
+    const usados = new Set();
+    const entregas = f.entregas.map((z) => {
+      const nombre = cleanText(z.nombre, 80);
+      let id = z.id || nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30) || 'zona';
+      while (usados.has(id)) id += '-2';
+      usados.add(id);
+      return { id, tipo: z.tipo, nombre, descripcion: cleanText(z.descripcion, 160), activo: z.activo !== false,
+        costo: z.tipo === 'paqueteria' ? null : Math.round(Math.max(0, Number(z.costo) || 0) * 100) / 100,
+        ...(z.tipo === 'lugar' ? { pregunta: cleanText(z.pregunta, 80) || '¿Dónde te lo entregamos?', sugerencias: z.sugerencias.split('\n').map((x) => cleanText(x, 60)).filter(Boolean).slice(0, 60) } : {}) };
+    });
+    if (entregas.some((z) => z.nombre.length < 3)) return setErr('Cada opción de entrega necesita un nombre.');
+    if (entregas.some((z) => z.tipo !== 'paqueteria' && z.costo > 100000)) return setErr('Revisa el costo de las opciones de entrega.');
+    if (!entregas.some((z) => z.activo)) return setErr('Deja al menos una opción de entrega activa.');
     const row = { nombre: cleanText(f.nombre, 60), titular: cleanText(f.titular, 80), banco: cleanText(f.banco, 40), clabe: f.clabe, whatsapp: f.whatsapp,
       punto: cleanText(f.punto, 80), punto_detalle: cleanText(f.punto_detalle, 160), horarios, horas_pago: Math.max(1, Math.min(72, parseInt(f.horas_pago, 10) || 24)),
+      entregas,
       responsable_nombre: cleanText(f.responsable_nombre, 120), responsable_domicilio: cleanText(f.responsable_domicilio, 240), privacidad_correo: f.privacidad_correo.trim().toLowerCase(),
       actualizado: new Date().toISOString() };
     setBusy(true);
@@ -145,8 +159,9 @@ export function Ajustes() {
           <Field label="Horas para pagar (apartado)"><input className="input" inputMode="numeric" maxLength={2} value={f.horas_pago} onChange={(e) => setF({ ...f, horas_pago: onlyDigits(e.target.value, 2) })} /></Field>
         </div>
       </section>
+      <EntregasEditor value={f.entregas} onChange={(entregas) => setF({ ...f, entregas })} />
       <section className="panel">
-        <div className="panel-head"><h2>Entregas</h2></div>
+        <div className="panel-head"><h2>Punto principal y horarios</h2></div>
         <Field label="Punto de entrega"><input className="input" maxLength={80} value={f.punto} onChange={set('punto')} /></Field>
         <Field label="Indicaciones"><input className="input" maxLength={160} value={f.punto_detalle} onChange={set('punto_detalle')} /></Field>
         <Field label="Horarios (uno por línea)"><textarea className="input" rows={4} value={f.horarios} onChange={set('horarios')} /></Field>
@@ -234,5 +249,56 @@ export function Privacidad() {
         </>)}
       </Sheet>
     </>
+  );
+}
+
+const TIPOS_ENTREGA = [
+  { value: 'punto', label: 'Punto fijo' },
+  { value: 'lugar', label: 'El cliente elige el lugar' },
+  { value: 'paqueteria', label: 'Paquetería (guía a cargo del cliente)' },
+];
+
+function EntregasEditor({ value, onChange }) {
+  const upd = (i, k, v) => onChange(value.map((z, j) => (j === i ? { ...z, [k]: v } : z)));
+  const mover = (i, d) => { const a = [...value]; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; onChange(a); };
+  const quitar = (i) => onChange(value.filter((_, j) => j !== i));
+  const agregar = () => onChange([...value, { id: '', tipo: 'lugar', nombre: '', descripcion: '', costo: '0', activo: true, pregunta: '¿Dónde te lo entregamos?', sugerencias: '' }]);
+  return (
+    <section className="panel">
+      <div className="panel-head"><h2>Opciones de entrega</h2><button className="btn ghost sm" onClick={agregar}>+ Agregar opción</button></div>
+      <p className="hint">Así aparecen para tus clientes al pagar, en este orden. El costo se suma al total y lo calcula el servidor. Con paquetería el cliente paga la guía aparte.</p>
+      <div className="zonas-edit">
+        {value.map((z, i) => (
+          <div key={i} className={`zona-edit ${z.activo === false ? 'off' : ''}`}>
+            <div className="ze-head">
+              <b>{z.nombre || 'Nueva opción'}</b>
+              <div className="ze-tools">
+                <button className="icon-btn sm" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}>↑</button>
+                <button className="icon-btn sm" aria-label="Bajar" disabled={i === value.length - 1} onClick={() => mover(i, 1)}>↓</button>
+                <button className="icon-btn sm" aria-label="Quitar opción" onClick={() => quitar(i)}><I.Trash size={16} /></button>
+              </div>
+            </div>
+            <div className="row2">
+              <Field label="Nombre"><input className="input" maxLength={80} value={z.nombre} onChange={(e) => upd(i, 'nombre', e.target.value)} placeholder="Ej. Otra estación de la Línea 8" /></Field>
+              <Field label={z.tipo === 'paqueteria' ? 'Costo' : 'Costo de entrega ($)'}>
+                {z.tipo === 'paqueteria'
+                  ? <input className="input" disabled value="Lo paga el cliente" />
+                  : <input className="input" inputMode="decimal" value={z.costo} onChange={(e) => upd(i, 'costo', e.target.value.replace(/[^\d.]/g, '').slice(0, 8))} placeholder="0 = gratis" />}
+              </Field>
+            </div>
+            <label className="lbl">Tipo</label>
+            <Chips wrap label="Tipo" value={z.tipo} onChange={(v) => upd(i, 'tipo', v)} options={TIPOS_ENTREGA} />
+            <Field label="Descripción para el cliente"><input className="input" maxLength={160} value={z.descripcion} onChange={(e) => upd(i, 'descripcion', e.target.value)} /></Field>
+            {z.tipo === 'lugar' && (
+              <div className="row2">
+                <Field label="Pregunta al cliente"><input className="input" maxLength={80} value={z.pregunta || ''} onChange={(e) => upd(i, 'pregunta', e.target.value)} /></Field>
+                <Field label="Sugerencias (una por línea, opcional)"><textarea className="input" rows={3} value={z.sugerencias || ''} onChange={(e) => upd(i, 'sugerencias', e.target.value)} placeholder={'Ej.\nChabacano\nSanta Anita'} /></Field>
+              </div>
+            )}
+            <label className="check"><input type="checkbox" checked={z.activo !== false} onChange={(e) => upd(i, 'activo', e.target.checked)} /><span>Disponible para los clientes</span></label>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
