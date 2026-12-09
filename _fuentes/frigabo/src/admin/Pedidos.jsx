@@ -11,7 +11,7 @@ const FILTROS = [
   { value: 'entregado', label: 'Entregados' }, { value: 'cancelado', label: 'Cancelados' }, { value: 'todos', label: 'Todos' },
 ];
 
-export function Pedidos() {
+export function Pedidos({ go }) {
   const { orders } = useAdmin();
   const [filtro, setFiltro] = useState('activos');
   const [q, setQ] = useState('');
@@ -50,12 +50,12 @@ export function Pedidos() {
           </table>
         </div>
       )}
-      {o && <PedidoDetalle o={o} onClose={() => setSel(null)} />}
+      {o && <PedidoDetalle o={o} onClose={() => setSel(null)} go={go} />}
     </>
   );
 }
 
-function PedidoDetalle({ o, onClose }) {
+function PedidoDetalle({ o, onClose, go }) {
   const { refresh, notify, ajustes } = useAdmin();
   const [code, setCode] = useState('');
   const [nota, setNota] = useState(o.nota_admin);
@@ -98,9 +98,10 @@ function PedidoDetalle({ o, onClose }) {
           </section>
           <div className="summary">
             {o.items.map((i, k) => (
-              <div key={k} className="sum-item"><Img src={i.imagen} alt="" className="thumb xs" />
-                <div className="grow"><span>{i.qty} × {i.nombre}</span><small className="muted"><ConditionBadge c={i.condicion} /> {i.talla && `Talla ${i.talla}`}</small></div>
-                <span>{money(i.precio * i.qty)}</span></div>
+              <button key={k} type="button" className="sum-item linkable" title="Abrir y editar este artículo" onClick={() => { onClose(); go(`productos/${i.id}`); }}>
+                <Img src={i.imagen} alt="" className="thumb xs" />
+                <div className="grow"><span>{i.qty} × {i.nombre}</span><small className="muted"><ConditionBadge c={i.condicion} /> {i.talla && `Talla ${i.talla}`} · <span className="link inline">Editar artículo</span></small></div>
+                <span>{money(i.precio * i.qty)}</span></button>
             ))}
             <div className="sum-row total"><span>Total · {o.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
           </div>

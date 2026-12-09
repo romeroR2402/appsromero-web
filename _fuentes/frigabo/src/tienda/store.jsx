@@ -20,6 +20,7 @@ export function StoreProvider({ children }) {
   const [authReady, setAuthReady] = useState(false);
   const [perfil, setPerfil] = useState(null);
   const [recovery, setRecovery] = useState(false);
+  const [esAdmin, setEsAdmin] = useState(false);
   const [cart, setCart] = usePersisted('fg_cart', []);
   const [favs, setFavs] = usePersisted('fg_favs', []);
   const [recent, setRecent] = usePersisted('fg_recent', []);
@@ -61,6 +62,11 @@ export function StoreProvider({ children }) {
     setPerfil(ins.data || { ...nuevo, telefono: '' });
   }, [session]);
   useEffect(() => { loadPerfil(); }, [loadPerfil]);
+  // ¿La cuenta con sesión es administradora? (lo decide la base de datos, no el navegador)
+  useEffect(() => {
+    if (!session) return setEsAdmin(false);
+    sb.rpc('fg_es_admin').then(({ data }) => setEsAdmin(data === true));
+  }, [session]);
 
   const byId = useCallback((id) => products.find((p) => p.id === id), [products]);
 
@@ -88,7 +94,7 @@ export function StoreProvider({ children }) {
 
   const value = {
     products, loading, loadError, loadProducts, byId, ajustes,
-    session, user: session?.user || null, recovery, setRecovery, authReady, perfil, setPerfil, loadPerfil,
+    session, user: session?.user || null, recovery, setRecovery, esAdmin, authReady, perfil, setPerfil, loadPerfil,
     cart: cartLines, cartTotal, cartCount, addToCart, setQty, removeFromCart, clearCart,
     favs, toggleFav, recent, setRecent, pushRecent, toast, notify,
   };

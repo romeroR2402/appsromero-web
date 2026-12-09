@@ -8,7 +8,7 @@ import * as I from '../components/Icons.jsx';
 import { Gallery } from './Gallery.jsx';
 
 export function ProductScreen({ id, go, back }) {
-  const { byId, addToCart, favs, toggleFav, notify, loading } = useStore();
+  const { byId, addToCart, favs, toggleFav, notify, loading, esAdmin } = useStore();
   const p = byId(id);
   const [color, setColor] = useState();
   const [talla, setTalla] = useState();
@@ -21,6 +21,7 @@ export function ProductScreen({ id, go, back }) {
     <div className="screen detail">
       <Gallery images={p.imagenes} alt={p.nombre} onBack={back} />
       <div className="detail-body">
+        {esAdmin && <AdminBar p={p} />}
         <div className="title-row">
           <h1>{p.nombre}</h1>
           <button className="icon-btn" aria-label="Favorito" onClick={() => toggleFav(p.id)}><I.Heart filled={favs.includes(p.id)} /></button>
@@ -199,5 +200,50 @@ export function Checkout({ go, back }) {
         <p className="muted small side-note"><I.Shield size={14} /> Precio y stock se confirman en el servidor al crear tu pedido.</p>
       </aside>
     </div>
+  );
+}
+
+/** Sólo para la cuenta administradora: editar precio, stock y visibilidad sin salir de la tienda. */
+function AdminBar({ p }) {
+  const { loadProducts, notify } = useStore();
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const abrir = () => { setF({ precio: String(p.precio), precio_antes: p.precio_antes ? String(p.precio_antes) : '', stock: String(p.stock), activo: true }); setErr(''); setOpen(true); };
+  const num = (v) => v.replace(/[^\d.]/g, '').slice(0, 10);
+  const guardar = async () => {
+    const precio = Number(f.precio); const precio_antes = f.precio_antes ? Number(f.precio_antes) : null;
+    if (!(precio > 0) || precio > 1e6) return setErr('Precio inválido.');
+    if (precio_antes != null && precio_antes <= precio) return setErr('“Precio antes” debe ser mayor al precio de venta. Bórralo si ya no hay descuento.');
+    setBusy(true);
+    const { error } = await sb.from('fg_productos').update({ precio, precio_antes, stock: Math.max(0, Math.min(9999, parseInt(f.stock, 10) || 0)), activo: f.activo }).eq('id', p.id);
+    setBusy(false);
+    if (error) return setErr(errMsg(error));
+    await loadProducts(); setOpen(false); notify(f.activo ? 'Producto actualizado' : 'Producto oculto de la tienda');
+  };
+  return (
+    <>
+      <div className="admin-bar">
+        <span><I.Lock size={14} /> Modo administrador</span>
+        <div>
+          <button className="btn sm" onClick={abrir}>Editar precio y stock</button>
+          <a className="btn ghost sm" href={`./admin.html#productos/${p.id}`} target="_blank" rel="noopener">Editar todo</a>
+        </div>
+      </div>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Editar rápido">
+        {f && (<>
+          <p className="muted small">{p.nombre}</p>
+          <div className="row2">
+            <Field label="Precio de venta"><input className="input" inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: num(e.target.value) })} /></Field>
+            <Field label="Precio antes (tachado)"><input className="input" inputMode="decimal" placeholder="Opcional" value={f.precio_antes} onChange={(e) => setF({ ...f, precio_antes: num(e.target.value) })} /></Field>
+          </div>
+          <Field label="Stock" hint="Pon 0 si ya se vendió: se mostrará como agotado."><input className="input" inputMode="numeric" value={f.stock} onChange={(e) => setF({ ...f, stock: e.target.value.replace(/\D/g, '').slice(0, 4) })} /></Field>
+          <label className="check"><input type="checkbox" checked={f.activo} onChange={(e) => setF({ ...f, activo: e.target.checked })} /><span>Visible en la tienda</span></label>
+          {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
+          <div className="row2 sheet-actions"><button className="btn ghost" onClick={() => setOpen(false)}>Cancelar</button><button className="btn" disabled={busy} onClick={guardar}>{busy ? 'Guardando…' : 'Guardar'}</button></div>
+        </>)}
+      </Sheet>
+    </>
   );
 }

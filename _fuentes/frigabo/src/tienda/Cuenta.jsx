@@ -115,7 +115,7 @@ function NewPassword({ go }) {
 }
 
 export function CuentaScreen({ go }) {
-  const { user, perfil, setPerfil, notify, authReady, favs } = useStore();
+  const { user, perfil, setPerfil, notify, authReady, favs, esAdmin } = useStore();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ nombre: '', telefono: '' });
   const [err, setErr] = useState('');
@@ -158,6 +158,11 @@ export function CuentaScreen({ go }) {
         <button onClick={() => go('/pedidos')}><b>{counts.total}</b><small>Pedidos</small></button>
         <button onClick={() => go('/casos')}><b>{counts.casos}</b><small>Casos abiertos</small></button>
       </div>
+      {esAdmin && (
+        <a className="admin-entry" href="./admin.html" target="_blank" rel="noopener">
+          <I.Lock size={20} /><span><b>Panel de administrador</b><small>Pedidos, productos, precios y ventas</small></span><I.Arrow size={16} />
+        </a>
+      )}
       <ul className="menu">
         <li><button onClick={() => go('/pedidos')}><I.Receipt /> Mis pedidos y entregas <I.Arrow size={16} /></button></li>
         <li><button onClick={() => go('/casos')}><I.Chat /> Resolución de problemas <I.Arrow size={16} /></button></li>

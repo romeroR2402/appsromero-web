@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, CONDITIONS, errMsg, money } from '../lib/db.js';
 import { cleanText, prepareImage } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
@@ -7,11 +7,18 @@ import { sb, useAdmin } from './data.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
-export function Productos() {
+export function Productos({ param, go }) {
   const { products } = useAdmin();
   const [q, setQ] = useState('');
   const [cond, setCond] = useState('all');
-  const [edit, setEdit] = useState(null);
+  const [edit, setEditState] = useState(null);
+  // Abrir un producto directo desde un enlace (#productos/<id>), por ejemplo desde un pedido o desde la tienda
+  const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
+  useEffect(() => {
+    if (!param) return;
+    const p = products.find((x) => x.id === param);
+    if (p) setEditState(toForm(p));
+  }, [param, products]);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return products.filter((p) => (cond === 'all' || p.condicion === cond || (cond === 'ocultos' && !p.activo) || (cond === 'agotados' && p.stock === 0))
@@ -32,6 +39,20 @@ export function Productos() {
       </div>
       <Chips label="Filtro" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' },
         ...Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label })), { value: 'agotados', label: 'Agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
+      {!list.length && <p className="muted pad">No hay productos con este filtro.</p>}
+      <ul className="prod-cards">
+        {list.map((p) => (
+          <li key={p.id}><button onClick={() => setEdit(toForm(p))}>
+            <Img src={p.imagenes[0]} alt="" className="thumb sm" />
+            <div className="grow">
+              <b>{p.nombre}</b>
+              <div className="pc-meta"><ConditionBadge c={p.condicion} solid />{!p.activo && <span className="status bad">Oculto</span>}{p.stock === 0 && <span className="status bad">Agotado</span>}</div>
+              <div className="pc-price"><strong>{money(p.precio)}</strong>{p.precio_antes && <s className="muted small">{money(p.precio_antes)}</s>}<span className="muted small">· Stock {p.stock}</span></div>
+            </div>
+            <span className="pc-edit" aria-hidden="true">Editar</span>
+          </button></li>
+        ))}
+      </ul>
       <div className="table-wrap">
         <table className="table">
           <thead><tr><th>Producto</th><th>Estado</th><th className="num">Precio</th><th className="num">Margen</th><th className="num">Stock</th><th className="num">Vendidos</th><th>Visible</th></tr></thead>
@@ -93,7 +114,7 @@ function Editor({ initial, onClose }) {
     const costo = f.costo !== '' ? Number(f.costo) : null;
     if (nombre.length < 2) return setErr('Escribe el nombre.');
     if (!(precio > 0) || precio > 1e6) return setErr('Precio inválido.');
-    if (precio_antes != null && precio_antes <= precio) return setErr('“Precio antes” debe ser mayor al precio actual.');
+    if (precio_antes != null && precio_antes <= precio) return setErr('“Precio antes” debe ser mayor al precio de venta. Bórralo si ya no hay descuento.');
     if (f.condicion !== 'nuevo' && cleanText(f.descripcion, 1000).length < 15) return setErr('Para usados o caja dañada, describe el estado real (mín. 15 caracteres).');
     const row = {
       nombre, categoria: f.categoria, condicion: f.condicion, precio, precio_antes, costo,
@@ -117,6 +138,15 @@ function Editor({ initial, onClose }) {
   return (
     <Sheet open onClose={onClose} title={f.id ? 'Editar producto' : 'Nuevo producto'} wide>
       <div className="detail-grid">
+        <div className="price-first">
+          <Field label="Nombre"><input className="input" maxLength={80} value={f.nombre} onChange={(e) => set('nombre')(e.target.value)} /></Field>
+          <div className="row3">
+            <Field label="Precio de venta"><input className="input big" inputMode="decimal" value={f.precio} onChange={(e) => set('precio')(num(e.target.value))} /></Field>
+            <Field label="Precio antes"><input className="input" inputMode="decimal" placeholder="Opcional" value={f.precio_antes} onChange={(e) => set('precio_antes')(num(e.target.value))} /></Field>
+            <Field label="Stock"><input className="input" inputMode="numeric" value={f.stock} onChange={(e) => set('stock')(e.target.value.replace(/\D/g, '').slice(0, 4))} /></Field>
+          </div>
+          <p className="hint">“Precio antes” se muestra tachado; debe ser mayor al precio de venta. Déjalo vacío si no hay descuento.</p>
+        </div>
         <div>
           <label className="lbl">Fotos (hasta 6 · la primera es la portada)</label>
           <div className="photos">
@@ -136,22 +166,14 @@ function Editor({ initial, onClose }) {
             )}
           </div>
           <p className="hint">Las fotos se reducen y se les quita la ubicación GPS antes de subirlas.</p>
-          <Field label="Nombre"><input className="input" maxLength={80} value={f.nombre} onChange={(e) => set('nombre')(e.target.value)} /></Field>
           <label className="lbl">Estado del producto</label>
           <Chips wrap label="Estado" value={f.condicion} onChange={set('condicion')} options={Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label }))} />
           <label className="lbl">Categoría</label>
           <Chips wrap label="Categoría" value={f.categoria} onChange={set('categoria')} options={CATEGORIES.map((c) => ({ value: c, label: c }))} />
         </div>
         <div>
-          <div className="row2">
-            <Field label="Precio de venta"><input className="input" inputMode="decimal" value={f.precio} onChange={(e) => set('precio')(num(e.target.value))} /></Field>
-            <Field label="Precio antes (opcional)"><input className="input" inputMode="decimal" value={f.precio_antes} onChange={(e) => set('precio_antes')(num(e.target.value))} /></Field>
-          </div>
-          <div className="row2">
-            <Field label="Tu costo (privado)" hint={f.costo && f.precio ? `Ganancia ${money(f.precio - f.costo)} por pieza` : 'Sólo tú lo ves'}>
-              <input className="input" inputMode="decimal" value={f.costo} onChange={(e) => set('costo')(num(e.target.value))} /></Field>
-            <Field label="Stock"><input className="input" inputMode="numeric" value={f.stock} onChange={(e) => set('stock')(e.target.value.replace(/\D/g, '').slice(0, 4))} /></Field>
-          </div>
+          <Field label="Tu costo (privado)" hint={f.costo && f.precio ? `Ganancia ${money(f.precio - f.costo)} por pieza` : 'Sólo tú lo ves'}>
+            <input className="input" inputMode="decimal" value={f.costo} onChange={(e) => set('costo')(num(e.target.value))} /></Field>
           <Field label="Descripción" hint={f.condicion === 'nuevo' ? '' : 'Detalla golpes, rayones o señales de uso: evita devoluciones.'}>
             <textarea className="input" rows={4} maxLength={1000} value={f.descripcion} onChange={(e) => set('descripcion')(e.target.value)} />
           </Field>

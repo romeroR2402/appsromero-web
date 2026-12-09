@@ -114,3 +114,36 @@ body { background: var(--surface-2); }
   .admin-main { padding: 16px 16px 60px; }
   .detail-grid { grid-template-columns: 1fr; }
 }
+
+/* Productos: tarjetas en celular, tabla en computadora */
+.prod-cards { list-style: none; padding: 0; margin: 0; display: none; gap: 10px; }
+.prod-cards button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
+.prod-cards b { display: block; font-size: 14px; line-height: 1.3; }
+.pc-meta { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.pc-price { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.pc-price strong { font-family: var(--font-display); font-size: 17px; }
+.pc-edit { flex: none; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-bg); border-radius: 999px; padding: 6px 12px; }
+.price-first { grid-column: 1 / -1; background: var(--surface-2); border-radius: var(--r); padding: 4px 14px 14px; }
+.price-first .row3 { display: grid; grid-template-columns: 1.2fr 1fr .7fr; gap: 10px; }
+.input.big { font-family: var(--font-display); font-size: 20px; font-weight: 600; }
+.sum-item.linkable { width: 100%; text-align: left; border-radius: 10px; padding: 6px; margin: 0 -6px; }
+.sum-item.linkable:hover { background: var(--surface-3); }
+@media (max-width: 900px) {
+  .prod-cards { display: grid; }
+  .admin .table-wrap:has(.prod-cell) { display: none; }
+  /* Menú del panel: todas las secciones visibles, sin deslizar */
+  .side { flex-wrap: wrap; overflow: visible; row-gap: 6px; }
+  .side nav { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .side nav button { flex-direction: column; justify-content: center; gap: 2px; padding: 8px 4px; font-size: 11px; position: relative; }
+  .side nav button span { font-size: 11px; }
+  .side nav button b { position: absolute; top: 2px; right: 8px; margin: 0; }
+  .side-brand > div { display: block; }
+  .side-foot a { display: flex; }
+}
+@media (max-width: 480px) { .price-first .row3 { grid-template-columns: 1fr 1fr; } .price-first .row3 > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 900px) {
+  .kpis.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kpis.compact .kpi { padding: 10px; }
+  .kpis.compact .kpi small { font-size: 11px; line-height: 1.2; }
+  .kpis.compact .kpi b { font-size: 16px; word-break: break-word; }
+}

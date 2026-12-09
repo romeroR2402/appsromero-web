@@ -86,9 +86,13 @@ const NAV = [
 ];
 
 function Shell() {
-  const [tab, setTab] = useState(() => location.hash.replace('#', '') || 'resumen');
+  const [ruta, setRuta] = useState(() => decodeURIComponent(location.hash.replace('#', '')) || 'resumen');
+  const [tab, param] = [ruta.split('/')[0], ruta.split('/').slice(1).join('/')];
+  const setTab = setRuta;
   const { orders, casos, solicitudes, loading, error, refresh, toast } = useAdmin();
-  useEffect(() => { location.replace('#' + tab); window.scrollTo(0, 0); }, [tab]);
+  useEffect(() => { location.replace('#' + ruta); }, [ruta]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+  useEffect(() => { const on = () => setRuta(decodeURIComponent(location.hash.replace('#', '')) || 'resumen'); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
   const badge = {
     pedidos: orders.filter((o) => ['pago_pendiente', 'por_confirmar'].includes(o.estado)).length,
     casos: casos.filter((c) => ['abierto', 'en_revision'].includes(c.estado)).length,
@@ -117,7 +121,7 @@ function Shell() {
           <button className="btn ghost sm" onClick={refresh}>Actualizar</button>
         </div>
         {error && <p className="err-box"><I.Alert size={16} /> {error}</p>}
-        {loading ? <Spinner /> : <Page go={setTab} />}
+        {loading ? <Spinner /> : <Page go={setTab} param={param} />}
       </main>
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>

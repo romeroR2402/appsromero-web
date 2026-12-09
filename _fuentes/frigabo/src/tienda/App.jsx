@@ -17,7 +17,7 @@ const parse = () => {
 
 export default function App() {
   const [route, setRoute] = useState(parse);
-  const { toast, cartCount } = useStore();
+  const { toast, cartCount, esAdmin } = useStore();
   useEffect(() => {
     const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);
@@ -58,7 +58,7 @@ export default function App() {
   const showNav = tabs.some((t) => t.to === path) && !next || ['c', 'condicion', 'favoritos'].includes(seg[0]);
   return (
     <div className={`app ${showNav ? 'with-nav' : ''}`}>
-      <DesktopHeader path={path} go={go} tabs={tabs} />
+      <DesktopHeader path={path} go={go} tabs={tabs} esAdmin={esAdmin} />
       <main>{screen}</main>
       <footer className={`site-footer ${['p', 'carrito', 'checkout'].includes(seg[0]) ? 'hide-mobile' : ''}`}>
         <span>© {new Date().getFullYear()} Fri &amp; Gabo · Todo a un clic</span>
@@ -89,7 +89,7 @@ function AuthGate({ go, back, next }) {
 }
 
 /** Barra superior para tableta horizontal y computadora (en móvil se oculta con CSS) */
-function DesktopHeader({ path, go, tabs }) {
+function DesktopHeader({ path, go, tabs, esAdmin }) {
   const [q, setQ] = useState('');
   const submit = (e) => { e.preventDefault(); const t = q.trim().slice(0, 60); if (t) { go(`/buscar?q=${encodeURIComponent(t)}`); setQ(''); } };
   return (
@@ -108,6 +108,7 @@ function DesktopHeader({ path, go, tabs }) {
               <span className="bn-icon">{t.icon}{t.badge > 0 && <b>{t.badge}</b>}</span><span>{t.label}</span>
             </button>
           ))}
+          {esAdmin && <a className="desk-admin" href="./admin.html" target="_blank" rel="noopener"><I.Lock size={16} /> Panel</a>}
         </nav>
       </div>
     </header>
