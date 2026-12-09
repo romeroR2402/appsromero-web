@@ -12,3 +12,8 @@ import '../styles.css';
 import './admin.css';
 
 createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+
+// App instalable: el service worker sólo controla el panel (admin.html), no la tienda
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('./admin-sw.js', { scope: './admin.html' }).catch(() => {}));
+}

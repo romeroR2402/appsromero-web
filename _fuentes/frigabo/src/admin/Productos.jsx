@@ -21,6 +21,7 @@ export function Productos({ param, go }) {
   const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
   useEffect(() => {
     if (!param) return;
+    if (param === 'nuevo') { setEditState({ ...EMPTY }); return; }
     const p = products.find((x) => x.id === param);
     if (p) setEditState(toForm(p));
   }, [param, products]);
@@ -257,11 +258,14 @@ function Editor({ initial, onClose }) {
                 </div>
               </div>
             ))}
-            {f.imagenes.length < 6 && (
-              <label className={`photo add ${uploading ? 'busy' : ''}`}>{uploading ? '…' : <I.Plus />}
+            {f.imagenes.length < 6 && (<>
+              <label className={`photo add cam ${uploading ? 'busy' : ''}`} title="Tomar foto con la cámara">{uploading ? '…' : <><I.Camera size={22} /><small>Cámara</small></>}
+                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden disabled={uploading} onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
+              </label>
+              <label className={`photo add ${uploading ? 'busy' : ''}`} title="Elegir fotos de la galería">{uploading ? '…' : <><I.Plus size={22} /><small>Galería</small></>}
                 <input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={uploading} onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
               </label>
-            )}
+            </>)}
           </div>
           <p className="hint">Las fotos se reducen y se les quita la ubicación GPS antes de subirlas.</p>
           <label className="lbl">Estado del producto</label>

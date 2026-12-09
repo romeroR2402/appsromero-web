@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { errMsg } from '../lib/db.js';
 import { isValidEmail } from '../security.js';
-import { LogoMark, Spinner, Wordmark, Field } from '../components/UI.jsx';
+import { LogoMark, Sheet, Spinner, Wordmark, Field } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { AdminProvider, sb, useAdmin } from './data.jsx';
 import { Resumen } from './Resumen.jsx';
@@ -85,20 +85,46 @@ const NAV = [
   { k: 'ajustes', label: 'Ajustes', icon: I.Gear },
 ];
 
+// Menú inferior en celular: 4 secciones + botón central para publicar + "Más"
+const MOVIL = ['resumen', 'pedidos', 'productos'];
+
+/** Botón/aviso para instalar el panel como app (Android/Chrome: aviso nativo; iPhone: instrucciones) */
+function useInstalar() {
+  const [evento, setEvento] = useState(null);
+  const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  useEffect(() => {
+    const on = (e) => { e.preventDefault(); setEvento(e); };
+    addEventListener('beforeinstallprompt', on);
+    const listo = () => setEvento(null);
+    addEventListener('appinstalled', listo);
+    return () => { removeEventListener('beforeinstallprompt', on); removeEventListener('appinstalled', listo); };
+  }, []);
+  const instalar = async () => { if (!evento) return false; evento.prompt(); await evento.userChoice.catch(() => null); setEvento(null); return true; };
+  return { instalada, ios, puede: !!evento, instalar };
+}
+
 function Shell() {
   const [ruta, setRuta] = useState(() => decodeURIComponent(location.hash.replace('#', '')) || 'resumen');
   const [tab, param] = [ruta.split('/')[0], ruta.split('/').slice(1).join('/')];
   const setTab = setRuta;
+  const [mas, setMas] = useState(false);
+  const [guiaIos, setGuiaIos] = useState(false);
+  const inst = useInstalar();
   const { orders, casos, solicitudes, loading, error, refresh, toast } = useAdmin();
   useEffect(() => { location.replace('#' + ruta); }, [ruta]);
-  useEffect(() => { window.scrollTo(0, 0); }, [tab]);
+  useEffect(() => { window.scrollTo(0, 0); setMas(false); }, [tab]);
   useEffect(() => { const on = () => setRuta(decodeURIComponent(location.hash.replace('#', '')) || 'resumen'); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
   const badge = {
     pedidos: orders.filter((o) => ['pago_pendiente', 'por_confirmar'].includes(o.estado)).length,
     casos: casos.filter((c) => ['abierto', 'en_revision'].includes(c.estado)).length,
     privacidad: solicitudes.filter((s) => ['recibida', 'en_proceso'].includes(s.estado)).length,
   };
+  const badgeMas = NAV.filter((n) => !MOVIL.includes(n.k)).reduce((t, n) => t + (badge[n.k] || 0), 0);
   const Page = { resumen: Resumen, pedidos: Pedidos, productos: Productos, clientes: Clientes, casos: Casos, privacidad: Privacidad, ajustes: Ajustes }[tab] || Resumen;
+  const pedirInstalar = async () => { if (!(await inst.instalar())) setGuiaIos(true); };
+  const mostrarInstalar = !inst.instalada && (inst.puede || inst.ios);
+
   return (
     <div className="admin">
       <aside className="side">
@@ -111,18 +137,80 @@ function Shell() {
           ))}
         </nav>
         <div className="side-foot">
+          {mostrarInstalar && <button onClick={pedirInstalar}><I.Plus size={18} /> Instalar app</button>}
           <a href="./" target="_blank" rel="noopener"><I.Bag size={18} /> Ver tienda</a>
           <button onClick={() => sb.auth.signOut()}><I.LogOut size={18} /> Salir</button>
         </div>
       </aside>
+
+      {/* Encabezado compacto en celular */}
+      <header className="m-top">
+        <LogoMark size={34} />
+        <h1>{NAV.find((n) => n.k === tab)?.label}</h1>
+        <button className="icon-btn" aria-label="Actualizar" onClick={refresh}><I.Refresh size={20} /></button>
+      </header>
+
       <main className="admin-main">
         <div className="admin-top">
           <h1>{NAV.find((n) => n.k === tab)?.label}</h1>
           <button className="btn ghost sm" onClick={refresh}>Actualizar</button>
         </div>
+        {mostrarInstalar && tab === 'resumen' && (
+          <div className="install-card">
+            <LogoMark size={40} />
+            <div className="grow"><b>Instala el panel en tu teléfono</b><small>Ábrelo desde tu pantalla de inicio, como una app, y publica productos con la cámara.</small></div>
+            <button className="btn sm" onClick={pedirInstalar}>Instalar</button>
+          </div>
+        )}
         {error && <p className="err-box"><I.Alert size={16} /> {error}</p>}
         {loading ? <Spinner /> : <Page go={setTab} param={param} />}
       </main>
+
+      {/* Menú inferior (sólo celular) */}
+      <nav className="m-nav" aria-label="Menú">
+        {NAV.filter((n) => MOVIL.includes(n.k)).slice(0, 2).map(({ k, label, icon: Ic }) => (
+          <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+            <span className="mn-ico"><Ic size={22} />{badge[k] > 0 && <b>{badge[k]}</b>}</span>{label}
+          </button>
+        ))}
+        <button className="m-fab" aria-label="Publicar producto" onClick={() => setTab('productos/nuevo')}><span><I.Plus size={26} /></span>Publicar</button>
+        {NAV.filter((n) => n.k === 'productos').map(({ k, label, icon: Ic }) => (
+          <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+            <span className="mn-ico"><Ic size={22} /></span>{label}
+          </button>
+        ))}
+        <button className={!MOVIL.includes(tab) ? 'on' : ''} onClick={() => setMas(true)} aria-haspopup="dialog">
+          <span className="mn-ico"><I.Gear size={22} />{badgeMas > 0 && <b>{badgeMas}</b>}</span>Más
+        </button>
+      </nav>
+
+      <Sheet open={mas} onClose={() => setMas(false)} title="Más opciones">
+        <ul className="mas-list">
+          {NAV.filter((n) => !MOVIL.includes(n.k)).map(({ k, label, icon: Ic }) => (
+            <li key={k}><button className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Ic size={22} /><span className="grow">{label}</span>{badge[k] > 0 && <b className="mas-badge">{badge[k]}</b>}<I.Arrow size={16} /></button></li>
+          ))}
+          {mostrarInstalar && <li><button onClick={() => { setMas(false); pedirInstalar(); }}><I.Plus size={22} /><span className="grow">Instalar app en este teléfono</span><I.Arrow size={16} /></button></li>}
+          <li><a href="./" target="_blank" rel="noopener"><I.Bag size={22} /><span className="grow">Ver tienda</span><I.Arrow size={16} /></a></li>
+          <li><button onClick={() => sb.auth.signOut()}><I.LogOut size={22} /><span className="grow">Cerrar sesión</span></button></li>
+        </ul>
+      </Sheet>
+      <Sheet open={guiaIos} onClose={() => setGuiaIos(false)} title="Instalar en tu teléfono">
+        {inst.ios ? (
+          <ol className="pasos-ios">
+            <li>Abre esta página en <b>Safari</b>.</li>
+            <li>Toca el botón <b>Compartir</b> (el cuadrito con flecha hacia arriba).</li>
+            <li>Elige <b>“Agregar a pantalla de inicio”</b> y luego <b>Agregar</b>.</li>
+            <li>Abre <b>F&amp;G Panel</b> desde tu pantalla de inicio.</li>
+          </ol>
+        ) : (
+          <ol className="pasos-ios">
+            <li>Abre esta página en <b>Chrome</b>.</li>
+            <li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
+            <li>Elige <b>“Instalar app”</b> o <b>“Agregar a pantalla principal”</b>.</li>
+          </ol>
+        )}
+        <button className="btn full" onClick={() => setGuiaIos(false)}>Entendido</button>
+      </Sheet>
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
