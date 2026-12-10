@@ -39,13 +39,13 @@ export function ProductScreen({ id, go, back }) {
         <div className="qty-row">
           <h2 className="lbl">Cantidad</h2>
           <Qty value={qty} max={Math.max(1, Math.min(10, p.stock))} onChange={setQty} />
-          <span className="muted small">{soldOut ? 'Agotado' : `${p.stock} disponible${p.stock > 1 ? 's' : ''}`}</span>
+          <span className="muted small">{soldOut ? (p.vendidos > 0 ? 'Vendido' : 'Agotado') : `${p.stock} disponible${p.stock > 1 ? 's' : ''}`}</span>
         </div>
       </div>
       <div className="buy-bar">
         <div><small className="muted">Total</small><strong>{money(p.precio * qty)}</strong></div>
         <button className="btn" disabled={soldOut} onClick={() => { addToCart({ id: p.id, color, talla, qty }); notify('Agregado al carrito'); go('/carrito'); }}>
-          <I.Bag size={18} /> {soldOut ? 'Agotado' : 'Agregar al carrito'}
+          <I.Bag size={18} /> {soldOut ? (p.vendidos > 0 ? 'Vendido' : 'Agotado') : 'Agregar al carrito'}
         </button>
       </div>
     </div>
@@ -291,10 +291,15 @@ function AdminBar({ p }) {
   return (
     <>
       <div className="admin-bar">
-        <span><I.Lock size={14} /> Modo administrador</span>
+        <span><I.Lock size={14} /> Modo administrador{p.stock === 0 && p.vendidos === 1 ? ' · Vendido (registro bloqueado)' : ''}</span>
         <div>
-          <button className="btn sm" onClick={abrir}>Editar precio y stock</button>
-          <a className="btn ghost sm" href={`./admin.html#productos/${p.id}`} target="_blank" rel="noopener">Editar todo</a>
+          {p.stock === 0 && p.vendidos === 1 ? (
+            <a className="btn sm" href={`./admin.html#productos/${p.id}`} target="_blank" rel="noopener">Ver registro de venta</a>
+          ) : (<>
+            <button className="btn sm" onClick={abrir}>Editar precio y stock</button>
+            {p.stock > 0 && <a className="btn sm sold" href={`./admin.html#productos/${p.id}/vender`} target="_blank" rel="noopener">Marcar vendido</a>}
+            <a className="btn ghost sm" href={`./admin.html#productos/${p.id}`} target="_blank" rel="noopener">Editar todo</a>
+          </>)}
         </div>
       </div>
       <Sheet open={open} onClose={() => setOpen(false)} title="Editar rápido">

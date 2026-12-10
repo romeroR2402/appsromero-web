@@ -476,3 +476,5 @@ textarea.input { resize: vertical; }
 .zona-costo.paq { color: var(--ink-2); font-weight: 600; font-size: 12px; }
 .envio-box .note { margin: 4px 0 6px; }
 .sum-row.sub { border-top: 1px solid var(--line-strong); margin-top: 6px; padding-top: 8px; }
+
+.admin-bar .btn.sold { background: #1f8a4c; color: #fff; }

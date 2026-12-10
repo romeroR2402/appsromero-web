@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORIES, CONDITIONS, errMsg, money } from '../lib/db.js';
+import { CATEGORIES, CONDITIONS, errMsg, fmtDateTime, money } from '../lib/db.js';
 import { cleanText, prepareImage } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
@@ -22,8 +22,9 @@ export function Productos({ param, go }) {
   useEffect(() => {
     if (!param) return;
     if (param === 'nuevo') { setEditState({ ...EMPTY }); return; }
-    const p = products.find((x) => x.id === param);
-    if (p) setEditState(toForm(p));
+    const [pid, accion] = param.split('/');
+    const p = products.find((x) => x.id === pid);
+    if (p) setEditState({ ...toForm(p), _vender: accion === 'vender' && p.stock > 0 });
   }, [param, products]);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -38,6 +39,15 @@ export function Productos({ param, go }) {
     orders.filter((o) => !['entregado', 'cancelado'].includes(o.estado)).forEach((o) => o.items.forEach((i) => ids.add(i.id)));
     return ids;
   }, [orders]);
+  // Última venta (no cancelada) de cada producto, para mostrar "Vendido"/"Apartado" y el registro
+  const ventaDe = useMemo(() => {
+    const m = {};
+    [...orders].filter((o) => o.estado !== 'cancelado').sort((a, b) => a.creado.localeCompare(b.creado)).forEach((o) => o.items.forEach((i) => {
+      const entregado = o.historial?.find((h) => h.estado === 'entregado')?.fecha;
+      m[i.id] = { folio: o.folio, estado: o.estado, fecha: entregado || o.creado, precio: i.precio, qty: i.qty, total: o.total, directa: o.entrega_id === 'directa', comprador: o.nombre };
+    }));
+    return m;
+  }, [orders]);
   const vendidosAlgunaVez = useMemo(() => {
     const ids = new Set(); orders.forEach((o) => o.items.forEach((i) => ids.add(i.id))); return ids;
   }, [orders]);
@@ -47,8 +57,8 @@ export function Productos({ param, go }) {
   const toggleTodos = () => setSel((s) => { const n = new Set(s); if (todosVisiblesSel) list.forEach((p) => n.delete(p.id)); else list.forEach((p) => n.add(p.id)); return n; });
   const salirSel = () => { setSelMode(false); setSel(new Set()); setConfirmar(null); };
   const elegidos = products.filter((p) => sel.has(p.id));
-  const bloqueados = elegidos.filter((p) => enCurso.has(p.id));
-  const borrables = elegidos.filter((p) => !enCurso.has(p.id));
+  const bloqueados = elegidos.filter((p) => enCurso.has(p.id) || esUnicoVendido(p));
+  const borrables = elegidos.filter((p) => !enCurso.has(p.id) && !esUnicoVendido(p));
   const abrir = (p) => (selMode ? toggle(p.id) : setEdit(toForm(p)));
 
   const ocultar = async () => {
@@ -115,7 +125,7 @@ export function Productos({ param, go }) {
             <Img src={p.imagenes[0]} alt="" className="thumb sm" />
             <div className="grow">
               <b>{p.nombre}</b>
-              <div className="pc-meta"><ConditionBadge c={p.condicion} solid />{!p.activo && <span className="status bad">Oculto</span>}{p.stock === 0 && <span className="status bad">Agotado</span>}{selMode && enCurso.has(p.id) && <span className="status warn">Pedido en curso</span>}</div>
+              <div className="pc-meta"><ConditionBadge c={p.condicion} solid />{!p.activo && <span className="status bad">Oculto</span>}<EtiquetaVenta p={p} v={ventaDe[p.id]} />{selMode && enCurso.has(p.id) && <span className="status warn">Pedido en curso</span>}</div>
               <div className="pc-price"><strong>{money(p.precio)}</strong>{p.precio_antes && <s className="muted small">{money(p.precio_antes)}</s>}<span className="muted small">· Stock {p.stock}</span></div>
             </div>
             {!selMode && <span className="pc-edit" aria-hidden="true">Editar</span>}
@@ -136,7 +146,7 @@ export function Productos({ param, go }) {
                 <td><ConditionBadge c={p.condicion} solid /></td>
                 <td className="num">{money(p.precio)}</td>
                 <td className="num">{p.costo != null ? `${Math.round(((p.precio - p.costo) / p.precio) * 100)}%` : <span className="muted">—</span>}</td>
-                <td className={`num ${p.stock === 0 ? 'err' : p.stock <= 1 ? 'warn-t' : ''}`}>{p.stock}</td>
+                <td className={`num ${p.stock === 0 ? 'err' : p.stock <= 1 ? 'warn-t' : ''}`}>{p.stock}<EtiquetaVenta p={p} v={ventaDe[p.id]} /></td>
                 <td className="num">{p.vendidos}</td>
                 <td>{p.activo ? <span className="status ok">Sí</span> : <span className="status bad">Oculto</span>}</td>
               </tr>
@@ -155,7 +165,7 @@ export function Productos({ param, go }) {
         </div>
         {borrables.length > 0 && <ul className="del-list">{borrables.slice(0, 8).map((p) => <li key={p.id}>{p.nombre}</li>)}{borrables.length > 8 && <li className="muted">y {borrables.length - 8} más…</li>}</ul>}
         {bloqueados.length > 0 && (
-          <p className="warn-box"><b>{bloqueados.length} no se eliminará{bloqueados.length === 1 ? '' : 'n'}</b> porque tiene{bloqueados.length === 1 ? '' : 'n'} un pedido en curso: {bloqueados.map((p) => p.nombre).join(', ')}. Termina o cancela ese pedido primero, o mejor ocúltalo.</p>
+          <p className="warn-box"><b>{bloqueados.length} no se eliminará{bloqueados.length === 1 ? '' : 'n'}</b> porque ya se vendi{bloqueados.length === 1 ? 'ó' : 'eron'} (se conserva{bloqueados.length === 1 ? '' : 'n'} como registro) o tiene{bloqueados.length === 1 ? '' : 'n'} un pedido en curso: {bloqueados.map((p) => p.nombre).join(', ')}. Puedes ocultarlo{bloqueados.length === 1 ? '' : 's'}.</p>
         )}
         <p className="hint">¿Sólo quieres que ya no se vean? Usa <b>Ocultar</b>: no se pierde nada y puedes volver a mostrarlos.</p>
         <div className="row2 sheet-actions">
@@ -170,16 +180,33 @@ export function Productos({ param, go }) {
           <button className="btn" disabled={busy} onClick={ocultar}>Sí, ocultar {elegidos.length}</button>
         </div>
       </Sheet>
-      {edit && <Editor initial={edit} onClose={() => setEdit(null)} />}
+      {edit && <Editor initial={edit} producto={products.find((x) => x.id === edit.id)} venta={ventaDe[edit.id]} go={go} onClose={() => setEdit(null)} />}
     </>
   );
 }
 
 const toForm = (p) => ({ ...p, precio: String(p.precio), precio_antes: p.precio_antes ? String(p.precio_antes) : '', costo: p.costo != null ? String(p.costo) : '', stock: String(p.stock), tallas: p.tallas.join(', ') });
 
-function Editor({ initial, onClose }) {
+function Editor({ initial, producto, venta, go, onClose }) {
   const { refresh, notify } = useAdmin();
   const [f, setF] = useState(initial);
+  const bloqueado = !!producto && esUnicoVendido(producto);
+  const [vender, setVender] = useState(!!initial._vender);
+  const [deshacer, setDeshacer] = useState(false);
+  const toggleVisible = async () => {
+    setBusy(true);
+    const { error } = await sb.from('fg_productos').update({ activo: !producto.activo }).eq('id', producto.id);
+    setBusy(false);
+    if (error) return setErr(errMsg(error));
+    notify(producto.activo ? 'Producto oculto de la tienda' : 'Producto visible en la tienda'); refresh(); onClose();
+  };
+  const deshacerVenta = async () => {
+    setBusy(true);
+    const { error } = await sb.from('fg_pedidos').update({ estado: 'cancelado', nota_admin: 'Venta directa deshecha desde el panel' }).eq('folio', venta.folio);
+    setBusy(false); setDeshacer(false);
+    if (error) return setErr(errMsg(error));
+    notify('Venta deshecha: el producto vuelve a estar disponible'); refresh(); onClose();
+  };
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -235,7 +262,20 @@ function Editor({ initial, onClose }) {
   };
 
   return (
-    <Sheet open onClose={onClose} title={f.id ? 'Editar producto' : 'Nuevo producto'} wide>
+    <Sheet open onClose={onClose} title={bloqueado ? 'Producto vendido' : f.id ? 'Editar producto' : 'Nuevo producto'} wide>
+      {bloqueado && (
+        <div className={`sold-banner ${venta && venta.estado !== 'entregado' ? 'apartado' : ''}`}>
+          <I.Lock size={20} />
+          <div className="grow">
+            {venta && venta.estado !== 'entregado'
+              ? <><b>Apartado en el pedido {venta.folio}</b><small>Se bloquea mientras el pedido está en curso. Si se cancela, vuelve a estar disponible.</small></>
+              : <><b>Vendido{venta ? ` el ${fmtDateTime(venta.fecha)}` : ''}</b>
+                  <small>{venta ? `${venta.qty} × ${money(venta.precio)} · folio ${venta.folio}${venta.directa && venta.comprador && !/^Venta directa/.test(venta.comprador) ? ` · ${venta.comprador}` : ''}` : 'Registro de venta'} · Producto único: queda como registro y ya no se puede modificar ni eliminar.</small></>}
+          </div>
+          {venta && <button className="btn ghost sm" onClick={() => { onClose(); go('pedidos'); }}>Ver pedidos</button>}
+        </div>
+      )}
+      <fieldset className="plain-fs" disabled={bloqueado}>
       <div className="detail-grid">
         <div className="price-first">
           <Field label="Nombre"><input className="input" maxLength={80} value={f.nombre} onChange={(e) => set('nombre')(e.target.value)} /></Field>
@@ -289,16 +329,82 @@ function Editor({ initial, onClose }) {
           <label className="check"><input type="checkbox" checked={f.activo} onChange={(e) => set('activo')(e.target.checked)} /><span>Visible en la tienda</span></label>
         </div>
       </div>
+      </fieldset>
       {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
-      {confirmDel ? (
+      {bloqueado ? (
+        deshacer ? (
+          <div className="confirm-bar"><p>¿Deshacer la venta {venta?.folio}? El registro se marca como cancelado y el producto vuelve a estar disponible (stock 1).</p>
+            <div className="row2"><button className="btn ghost" onClick={() => setDeshacer(false)}>No</button><button className="btn" disabled={busy} onClick={deshacerVenta}>Sí, deshacer</button></div></div>
+        ) : (
+          <div className="sheet-actions sold-actions">
+            <button className="btn ghost" disabled={busy} onClick={toggleVisible}>{producto.activo ? 'Ocultar de la tienda' : 'Mostrar en la tienda'}</button>
+            {venta?.directa && venta.estado === 'entregado' && <button className="btn ghost danger" onClick={() => setDeshacer(true)}>Deshacer venta</button>}
+            <button className="btn" onClick={onClose}>Cerrar</button>
+          </div>
+        )
+      ) : confirmDel ? (
         <div className="confirm-bar"><p>¿Eliminar “{f.nombre}” para siempre?</p>
           <div className="row2"><button className="btn ghost" onClick={() => setConfirmDel(false)}>No</button><button className="btn" disabled={busy} onClick={remove}>Sí, eliminar</button></div></div>
       ) : (
-        <div className="row2 sheet-actions">
+        <div className="sheet-actions editor-actions">
           {f.id ? <button className="btn ghost danger" onClick={() => setConfirmDel(true)}>Eliminar</button> : <button className="btn ghost" onClick={onClose}>Cancelar</button>}
+          {f.id && producto?.stock > 0 && <button className="btn sold-btn" onClick={() => setVender(true)}><I.Check size={18} /> Marcar como vendido</button>}
           <button className="btn" disabled={busy || uploading} onClick={save}>{busy ? 'Guardando…' : f.id ? 'Guardar cambios' : 'Publicar'}</button>
         </div>
       )}
+      {vender && <VentaSheet producto={producto} onClose={() => setVender(false)} onDone={() => { setVender(false); onClose(); }} />}
+    </Sheet>
+  );
+}
+
+/** Producto único ya vendido: 1 pieza en total y vendida → se conserva como registro. */
+export const esUnicoVendido = (p) => p.stock === 0 && p.vendidos === 1;
+
+function EtiquetaVenta({ p, v }) {
+  if (p.stock > 0) return null;
+  if (p.vendidos > 0 && v && v.estado !== 'entregado') return <span className="status warn">Apartado</span>;
+  if (p.vendidos > 0) return <span className="status sold">Vendido</span>;
+  return <span className="status bad">Agotado</span>;
+}
+
+/** Registrar una venta hecha fuera de la tienda (en persona, Marketplace, WhatsApp…) */
+export function VentaSheet({ producto, onClose, onDone }) {
+  const { refresh, notify } = useAdmin();
+  const unico = producto.stock === 1;
+  const [f, setF] = useState({ qty: '1', precio: String(producto.precio), pago: 'efectivo', comprador: '', nota: '' });
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const qty = Math.max(1, Math.min(producto.stock, parseInt(f.qty, 10) || 1));
+  const precio = Number(f.precio) || 0;
+  const registrar = async () => {
+    setErr('');
+    if (!(precio > 0)) return setErr('Escribe el precio al que se vendió.');
+    setBusy(true);
+    const { data, error } = await sb.rpc('fg_venta_directa', { p_producto: producto.id, p_qty: qty, p_precio: precio, p_pago: f.pago,
+      p_comprador: cleanText(f.comprador, 80), p_nota: cleanText(f.nota, 200) });
+    setBusy(false);
+    if (error) return setErr(errMsg(error));
+    notify(`Venta registrada · folio ${data}`); refresh(); onDone();
+  };
+  return (
+    <Sheet open onClose={onClose} title="Marcar como vendido">
+      <div className="venta-prod"><Img src={producto.imagenes[0]} alt="" className="thumb sm" /><div><b>{producto.nombre}</b><small className="muted">{unico ? 'Pieza única' : `${producto.stock} piezas disponibles`}</small></div></div>
+      <div className="row2">
+        <Field label="Piezas vendidas">{unico ? <input className="input" value="1" disabled /> :
+          <input className="input" inputMode="numeric" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, '').slice(0, 3) })} />}</Field>
+        <Field label="Precio por pieza" hint={precio !== Number(producto.precio) ? `Precio publicado: ${money(producto.precio)}` : 'Cámbialo si negociaste otro precio'}>
+          <input className="input" inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value.replace(/[^\d.]/g, '').slice(0, 10) })} /></Field>
+      </div>
+      <label className="lbl">¿Cómo te pagaron?</label>
+      <Chips wrap label="Pago" value={f.pago} onChange={(v) => setF({ ...f, pago: v })} options={[{ value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }]} />
+      <div className="row2">
+        <Field label="Comprador (opcional)"><input className="input" maxLength={80} value={f.comprador} onChange={(e) => setF({ ...f, comprador: e.target.value })} placeholder="Ej. Laura" /></Field>
+        <Field label="Nota (opcional)"><input className="input" maxLength={200} value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder="Ej. vendido por Marketplace" /></Field>
+      </div>
+      <div className="summary"><div className="sum-row total"><span>Total de la venta</span><span>{money(precio * qty)}</span></div></div>
+      {unico && <p className="warn-box"><I.Lock size={16} /> Es una pieza única: al registrarla quedará como <b>vendida</b> y ya no se podrá modificar ni eliminar (sólo ocultar, o deshacer la venta si fue un error).</p>}
+      {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
+      <div className="row2 sheet-actions"><button className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn sold-btn" disabled={busy} onClick={registrar}>{busy ? 'Registrando…' : `Registrar venta (${money(precio * qty)})`}</button></div>
     </Sheet>
   );
 }

@@ -43,3 +43,7 @@ Activar "Leaked password protection"; agregar `https://www.appsromero.com/frigab
 - Derechos ARCO: el cliente envía solicitudes (`fg_solicitudes_datos`); el admin responde en Panel → Privacidad. Cancelación = `fg_anonimizar_cliente()` (borra perfil, anonimiza pedidos, conserva montos por obligación fiscal). No borres cuentas de `auth.users`: el proyecto Supabase es compartido con otras tiendas.
 - No agregar analítica, píxeles ni recursos de terceros sin actualizar el aviso (sección 4 y 7) y la CSP. Las fuentes se sirven desde el propio sitio.
 - Datos mínimos: no pedir dirección, INE, fecha de nacimiento ni datos bancarios del cliente.
+
+## Ventas directas y productos vendidos
+- Las ventas fuera de la tienda se registran con `fg_venta_directa()` (sólo admin): descuenta stock, suma vendidos y crea un pedido `entregado` con `entrega_id = 'directa'`.
+- Producto ÚNICO vendido (`stock = 0` y `vendidos = 1`) queda bloqueado por el trigger `fg_producto_bloqueo`: no se edita ni se borra; sólo se oculta/muestra. Para corregir un error se "deshace la venta" cancelando ese pedido (el trigger de pedidos devuelve el stock).

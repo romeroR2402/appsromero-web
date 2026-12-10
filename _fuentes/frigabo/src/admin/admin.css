@@ -208,3 +208,19 @@ body { background: var(--surface-2); }
   .admin .scrim { z-index: 60; }
 }
 @media (display-mode: standalone) { .admin .side-foot a[target="_blank"] { display: none; } }
+
+/* Vendido / ventas directas */
+.status.sold { background: var(--surface-3); color: var(--ink-2); }
+.table td .status { margin-left: 6px; }
+.sold-banner { display: flex; align-items: center; gap: 12px; background: var(--ok-bg); color: var(--ok); border-radius: var(--r); padding: 12px 14px; margin-bottom: 12px; }
+.sold-banner.apartado { background: var(--warn-bg); color: var(--warn); }
+.sold-banner b { display: block; font-size: 16px; }
+.sold-banner small { display: block; color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+.plain-fs { border: 0; padding: 0; margin: 0; min-width: 0; }
+.plain-fs:disabled { opacity: .65; }
+.plain-fs:disabled .photo-tools, .plain-fs:disabled .photo.add { display: none; }
+.editor-actions, .sold-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.editor-actions .btn, .sold-actions .btn { flex: 1 1 160px; }
+.btn.sold-btn { background: var(--ok); color: #fff; box-shadow: none; }
+.venta-prod { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.venta-prod b { display: block; } .venta-prod small { display: block; }

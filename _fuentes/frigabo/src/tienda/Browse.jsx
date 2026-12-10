@@ -38,7 +38,7 @@ export function ProductCard({ p, go }) {
         <button className="fav" aria-label={fav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
           onClick={(e) => { e.stopPropagation(); toggleFav(p.id); }}><I.Heart size={16} filled={fav} /></button>
         <ConditionBadge c={p.condicion} />
-        {p.stock === 0 && <div className="soldout">Agotado</div>}
+        {p.stock === 0 && <div className="soldout">{p.vendidos > 0 ? 'Vendido' : 'Agotado'}</div>}
       </div>
       <h3>{p.nombre}</h3>
       <div className="meta"><I.Star size={13} /> {Number(p.calificacion).toFixed(1)} <span className="sep" /> <span className="pill">{p.vendidos} vendidos</span></div>
