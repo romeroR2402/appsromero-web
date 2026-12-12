@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CONDITIONS, ESTADOS, CASO_ESTADOS } from '../lib/db.js';
 import * as I from './Icons.jsx';
 
@@ -67,9 +67,21 @@ export function Qty({ value, onChange, max }) {
 }
 
 export function Sheet({ open, onClose, children, title, wide }) {
+  // Esc cierra la ventana (sólo la de hasta arriba, si hay varias abiertas)
+  useEffect(() => {
+    if (!open) return;
+    const on = (e) => {
+      if (e.key !== 'Escape') return;
+      const todas = document.querySelectorAll('.scrim');
+      if (todas[todas.length - 1] === ref.current) { e.stopPropagation(); onClose?.(); }
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  }, [open, onClose]);
+  const ref = useRef(null);
   if (!open) return null;
   return (
-    <div className="scrim" onClick={onClose}>
+    <div className="scrim" ref={ref} onClick={onClose}>
       <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="grabber" />
         {title && <div className="sheet-head"><h2>{title}</h2><button className="icon-btn sm" aria-label="Cerrar" onClick={onClose}><I.Close size={18} /></button></div>}

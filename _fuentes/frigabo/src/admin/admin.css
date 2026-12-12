@@ -224,3 +224,45 @@ body { background: var(--surface-2); }
 .btn.sold-btn { background: var(--ok); color: #fff; box-shadow: none; }
 .venta-prod { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
 .venta-prod b { display: block; } .venta-prod small { display: block; }
+
+/* ───────── Etiquetas con QR ───────── */
+.etq-preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 10px 0; }
+.etq-preview.uno { grid-template-columns: minmax(0, 360px); justify-content: center; }
+.etq { background: #fff; color: #1E2A5A; border: 1.5px dashed #b9c3c3; border-radius: 14px; padding: 12px; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "top top" "foto foto" "info qr"; gap: 8px 10px; font-family: 'Outfit', sans-serif; break-inside: avoid; }
+.etq-top { grid-area: top; display: flex; align-items: center; gap: 6px; }
+.etq-marca { font-family: 'Fredoka', sans-serif; font-size: 15px; } .etq-marca em { font-style: normal; color: #00796B; }
+.etq-foto { grid-area: foto; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; background: #F1F6F6; }
+.etq-foto img, .etq-foto .img-fallback { width: 100%; height: 100%; object-fit: cover; }
+.etq-info { grid-area: info; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.etq-nombre { font-weight: 600; font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.etq-cond { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 6px; }
+.etq-nuevo { background: #e8f0fe; color: #1f5fd1; } .etq-usado { background: #f1ece6; color: #6b5b4b; } .etq-caja { background: #fdeee4; color: #b5541b; }
+.etq-precio { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 24px; line-height: 1.1; margin-top: auto; }
+.etq-precio s { font-family: 'Outfit', sans-serif; font-weight: 400; font-size: 12px; color: #8e95aa; margin-left: 6px; }
+.etq-qr { grid-area: qr; display: grid; justify-items: center; gap: 2px; width: 96px; }
+.etq-qr img, .etq-qr-cargando { width: 96px; height: 96px; display: block; background: #F1F6F6; border-radius: 6px; }
+.etq-qr small { font-size: 9px; text-align: center; color: #545d78; line-height: 1.2; }
+.etq-grande { padding: 18px; gap: 12px 16px; }
+.etq-grande .etq-marca { font-size: 20px; }
+.etq-grande .etq-nombre { font-size: 18px; }
+.etq-grande .etq-precio { font-size: 34px; }
+.etq-grande .etq-qr { width: 130px; } .etq-grande .etq-qr img, .etq-grande .etq-qr-cargando { width: 130px; height: 130px; }
+.etq-grande .etq-qr small { font-size: 11px; }
+.etq-url { word-break: break-all; margin: 4px 0 0; }
+.etq-actions { display: flex; gap: 10px; flex-wrap: wrap; } .etq-actions .btn { flex: 1 1 180px; }
+.editor-actions .btn.ghost svg { flex: none; }
+#print-root { display: none; }
+@media print {
+  @page { size: letter; margin: 10mm; }
+  body > *:not(#print-root) { display: none !important; }
+  html, body { background: #fff !important; }
+  #print-root { display: block; }
+  .print-hoja { page-break-after: always; break-after: page; display: grid; gap: 6mm; }
+  .print-hoja:last-child { page-break-after: auto; break-after: auto; }
+  .print-tarjeta { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 82mm; }
+  .print-tarjeta .etq { height: 100%; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .print-tarjeta .etq-foto { aspect-ratio: auto; }
+  .print-grande { grid-template-columns: 1fr; }
+  .print-grande .etq { width: 150mm; margin: 0 auto; }
+  .etq { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

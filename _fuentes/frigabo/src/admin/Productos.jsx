@@ -4,6 +4,7 @@ import { cleanText, prepareImage } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
+import { EtiquetasSheet } from './Etiquetas.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
@@ -16,6 +17,7 @@ export function Productos({ param, go }) {
   const [selMode, setSelMode] = useState(false);
   const [sel, setSel] = useState(() => new Set());
   const [confirmar, setConfirmar] = useState(null); // 'eliminar' | 'ocultar'
+  const [etiquetas, setEtiquetas] = useState(null); // productos para generar etiquetas QR
   const [busy, setBusy] = useState(false);
   // Abrir un producto directo desde un enlace (#productos/<id>), por ejemplo desde un pedido o desde la tienda
   const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
@@ -111,6 +113,7 @@ export function Productos({ param, go }) {
           </label>
           <b>{sel.size} seleccionado(s)</b>
           <div className="sel-actions">
+            <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setEtiquetas(elegidos)}>Etiquetas QR</button>
             <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setConfirmar('ocultar')}>Ocultar</button>
             <button className="btn sm danger-solid" disabled={!sel.size || busy} onClick={() => setConfirmar('eliminar')}><I.Trash size={16} /> Eliminar</button>
           </div>
@@ -180,14 +183,16 @@ export function Productos({ param, go }) {
           <button className="btn" disabled={busy} onClick={ocultar}>Sí, ocultar {elegidos.length}</button>
         </div>
       </Sheet>
-      {edit && <Editor initial={edit} producto={products.find((x) => x.id === edit.id)} venta={ventaDe[edit.id]} go={go} onClose={() => setEdit(null)} />}
+      {edit && <Editor initial={edit} producto={products.find((x) => x.id === edit.id)} venta={ventaDe[edit.id]} go={go} onClose={() => setEdit(null)}
+        onEtiqueta={(p) => setEtiquetas([p])} />}
+      {etiquetas && <EtiquetasSheet productos={etiquetas} onClose={() => setEtiquetas(null)} />}
     </>
   );
 }
 
 const toForm = (p) => ({ ...p, precio: String(p.precio), precio_antes: p.precio_antes ? String(p.precio_antes) : '', costo: p.costo != null ? String(p.costo) : '', stock: String(p.stock), tallas: p.tallas.join(', ') });
 
-function Editor({ initial, producto, venta, go, onClose }) {
+function Editor({ initial, producto, venta, go, onClose, onEtiqueta }) {
   const { refresh, notify } = useAdmin();
   const [f, setF] = useState(initial);
   const bloqueado = !!producto && esUnicoVendido(producto);
@@ -348,6 +353,7 @@ function Editor({ initial, producto, venta, go, onClose }) {
       ) : (
         <div className="sheet-actions editor-actions">
           {f.id ? <button className="btn ghost danger" onClick={() => setConfirmDel(true)}>Eliminar</button> : <button className="btn ghost" onClick={onClose}>Cancelar</button>}
+          {f.id && producto && <button className="btn ghost" onClick={() => onEtiqueta(producto)}><I.Qr size={18} /> Etiqueta QR</button>}
           {f.id && producto?.stock > 0 && <button className="btn sold-btn" onClick={() => setVender(true)}><I.Check size={18} /> Marcar como vendido</button>}
           <button className="btn" disabled={busy || uploading} onClick={save}>{busy ? 'Guardando…' : f.id ? 'Guardar cambios' : 'Publicar'}</button>
         </div>
