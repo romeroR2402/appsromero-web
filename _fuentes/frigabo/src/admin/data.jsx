@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { makeClient } from '../lib/db.js';
+import { makeThumb } from '../security.js';
 
 export const sb = makeClient('fg-admin');
 const Ctx = createContext(null);
@@ -38,6 +39,21 @@ export function AdminProvider({ children }) {
     setLoading(false);
   }, []);
 
+  // Crea en segundo plano las miniaturas que falten (una por una, sin estorbar)
+  const optimizando = useRef(false);
+  useEffect(() => {
+    if (optimizando.current) return;
+    const faltan = products.filter((p) => p.imagenes?.[0] && !p.miniatura);
+    if (!faltan.length) return;
+    optimizando.current = true;
+    (async () => {
+      for (const p of faltan) {
+        try { const url = await subirMiniatura(p.imagenes[0]); await sb.from('fg_productos').update({ miniatura: url }).eq('id', p.id); } catch { /* se reintenta la próxima vez */ }
+      }
+      optimizando.current = false;
+    })();
+  }, [products]);
+
   useEffect(() => {
     refresh();
     const id = setInterval(() => document.visibilityState === 'visible' && refresh(), 60_000);
@@ -52,3 +68,12 @@ export const useAdmin = () => useContext(Ctx);
 // Ventas = pedidos con pago confirmado o entregados
 export const VENTA = ['pagado', 'listo', 'entregado'];
 export const dayKey = (d) => new Date(d).toLocaleDateString('en-CA');
+
+/** Genera la miniatura de una foto y la sube a Storage; regresa su URL pública. */
+export async function subirMiniatura(srcFoto) {
+  const blob = await makeThumb(srcFoto);
+  const path = `miniaturas/${crypto.randomUUID()}.jpg`;
+  const { error } = await sb.storage.from('fg-fotos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw error;
+  return sb.storage.from('fg-fotos').getPublicUrl(path).data.publicUrl;
+}

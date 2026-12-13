@@ -14,3 +14,8 @@ import '../styles.css';
 createRoot(document.getElementById('root')).render(
   <React.StrictMode><StoreProvider><App /></StoreProvider></React.StrictMode>
 );
+
+// Caché de la tienda en el teléfono (no aplica al panel, que tiene el suyo)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {}));
+}

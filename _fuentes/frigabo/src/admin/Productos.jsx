@@ -3,7 +3,7 @@ import { CATEGORIES, CONDITIONS, errMsg, fmtDateTime, money } from '../lib/db.js
 import { cleanText, prepareImage } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
-import { sb, useAdmin } from './data.jsx';
+import { sb, subirMiniatura, useAdmin } from './data.jsx';
 import { EtiquetasSheet } from './Etiquetas.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
@@ -252,6 +252,10 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta }) {
       stock: Math.max(0, Math.min(9999, parseInt(f.stock, 10) || 0)), descripcion: cleanText(f.descripcion, 1000),
       imagenes: f.imagenes, colores: f.colores, tallas: f.tallas.split(',').map((s) => cleanText(s, 10)).filter(Boolean), activo: f.activo,
     };
+    // Miniatura ligera para la tienda: se rehace si cambió la foto de portada
+    if (row.imagenes[0] && (row.imagenes[0] !== initial.imagenes?.[0] || !initial.miniatura)) {
+      try { row.miniatura = await subirMiniatura(row.imagenes[0]); } catch { row.miniatura = null; }
+    } else if (!row.imagenes[0]) row.miniatura = null;
     setBusy(true);
     const { error } = f.id ? await sb.from('fg_productos').update(row).eq('id', f.id) : await sb.from('fg_productos').insert(row);
     setBusy(false);

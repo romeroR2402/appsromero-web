@@ -12,10 +12,11 @@ const usePersisted = (key, init) => {
 };
 
 export function StoreProvider({ children }) {
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Catálogo recordado en el teléfono: se muestra al instante y se actualiza por detrás
+  const [products, setProducts] = useState(() => readJSON('fg_cache_catalogo', []));
+  const [loading, setLoading] = useState(() => !readJSON('fg_cache_catalogo', []).length);
   const [loadError, setLoadError] = useState('');
-  const [ajustes, setAjustes] = useState(null);
+  const [ajustes, setAjustes] = useState(() => readJSON('fg_cache_ajustes', null));
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [perfil, setPerfil] = useState(null);
@@ -35,12 +36,12 @@ export function StoreProvider({ children }) {
 
   const loadProducts = useCallback(async () => {
     const [p, a] = await Promise.all([
-      sb.from('fg_productos').select('id,nombre,categoria,condicion,descripcion,precio,precio_antes,stock,vendidos,calificacion,colores,tallas,imagenes,creado').eq('activo', true).order('vendidos', { ascending: false }),
+      sb.from('fg_productos').select('id,nombre,categoria,condicion,descripcion,precio,precio_antes,stock,vendidos,calificacion,colores,tallas,imagenes,miniatura,creado').eq('activo', true).order('vendidos', { ascending: false }),
       sb.from('fg_ajustes').select('*').eq('id', 1).single(),
     ]);
-    if (p.error) setLoadError('No pudimos cargar los productos. Revisa tu conexión.');
-    else { setProducts(p.data); setLoadError(''); }
-    if (!a.error) setAjustes(a.data);
+    if (p.error) { if (!readJSON('fg_cache_catalogo', []).length) setLoadError('No pudimos cargar los productos. Revisa tu conexión.'); }
+    else { setProducts(p.data); setLoadError(''); writeJSON('fg_cache_catalogo', p.data); }
+    if (!a.error) { setAjustes(a.data); writeJSON('fg_cache_ajustes', a.data); }
     setLoading(false);
   }, []);
 

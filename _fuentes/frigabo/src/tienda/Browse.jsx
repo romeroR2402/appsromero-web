@@ -28,13 +28,13 @@ export function applyFilters(products, f, q = '') {
   return [...r].sort((a, b) => (b.stock > 0) - (a.stock > 0) || by[f.sort](a, b));
 }
 
-export function ProductCard({ p, go }) {
+export function ProductCard({ p, go, prioridad }) {
   const { favs, toggleFav } = useStore();
   const fav = favs.includes(p.id);
   return (
     <article className="card" onClick={() => go(`/p/${p.id}`)}>
       <div className="card-img">
-        <Img src={p.imagenes[0]} alt={p.nombre} />
+        <Img src={p.miniatura || p.imagenes[0]} alt={p.nombre} prioridad={prioridad} />
         <button className="fav" aria-label={fav ? 'Quitar de favoritos' : 'Agregar a favoritos'}
           onClick={(e) => { e.stopPropagation(); toggleFav(p.id); }}><I.Heart size={16} filled={fav} /></button>
         <ConditionBadge c={p.condicion} />
@@ -46,7 +46,7 @@ export function ProductCard({ p, go }) {
     </article>
   );
 }
-export const Grid = ({ items, go }) => <div className="grid">{items.map((p) => <ProductCard key={p.id} p={p} go={go} />)}</div>;
+export const Grid = ({ items, go }) => <div className="grid">{items.map((p, i) => <ProductCard key={p.id} p={p} go={go} prioridad={i < 4} />)}</div>;
 
 function LoadState() {
   const { loading, loadError, loadProducts } = useStore();
@@ -62,7 +62,7 @@ export function Home({ go }) {
   const offers = Object.entries(CONDITIONS).map(([k, c]) => {
     const items = products.filter((p) => p.condicion === k);
     const best = items.reduce((m, p) => (saving(p) > saving(m || {}) ? p : m), items[0]);
-    return { k, c, pct: Math.round(Math.max(0, ...items.map(saving)) * 100), img: best?.imagenes[0], n: items.length };
+    return { k, c, pct: Math.round(Math.max(0, ...items.map(saving)) * 100), img: best?.miniatura || best?.imagenes[0], n: items.length };
   }).filter((o) => o.n);
 
   return (

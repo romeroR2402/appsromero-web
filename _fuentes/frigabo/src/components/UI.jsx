@@ -31,10 +31,12 @@ export function Header({ title, onBack, right }) {
   );
 }
 
-export function Img({ src, alt, className }) {
+export function Img({ src, alt, className, prioridad }) {
   const [err, setErr] = useState(false);
   if (!src || err) return <div className={`img-fallback ${className || ''}`}><I.Box size={32} /></div>;
-  return <img className={className} src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" onError={() => setErr(true)} />;
+  // Las primeras fotos de la pantalla se piden de inmediato; el resto, al acercarse con el scroll
+  return <img className={className} src={src} alt={alt} loading={prioridad ? 'eager' : 'lazy'} fetchpriority={prioridad ? 'high' : 'auto'}
+    decoding="async" referrerPolicy="no-referrer" onError={() => setErr(true)} />;
 }
 
 export const ConditionBadge = ({ c, solid }) => (

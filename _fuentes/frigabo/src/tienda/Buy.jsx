@@ -83,7 +83,7 @@ function CartItem({ x, onQty, onRemove, readOnly }) {
   const p = x.product;
   return (
     <li className="cart-item">
-      <Img src={p.imagenes[0]} alt={p.nombre} className="thumb" />
+      <Img src={p.miniatura || p.imagenes[0]} alt={p.nombre} className="thumb" />
       <div className="ci-body">
         <div className="ci-top"><b>{p.nombre}</b>{!readOnly && <button className="icon-btn sm" aria-label="Quitar" onClick={onRemove}><I.Trash size={18} /></button>}</div>
         <div className="muted small ci-opts">

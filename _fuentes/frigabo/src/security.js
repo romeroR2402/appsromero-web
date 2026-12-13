@@ -53,3 +53,22 @@ export function readJSON(key, fallback) {
 export function writeJSON(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin almacenamiento: sigue en memoria */ }
 }
+
+/** Miniatura ligera (lado mayor 480 px, JPEG 70 %) a partir de una URL de imagen con CORS o de un Blob. */
+export function makeThumb(src, max = 480) {
+  return new Promise((resolve, reject) => {
+    const url = src instanceof Blob ? URL.createObjectURL(src) : src;
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      if (src instanceof Blob) URL.revokeObjectURL(url);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo crear la miniatura'))), 'image/jpeg', 0.7);
+    };
+    im.onerror = () => reject(new Error('No se pudo leer la foto'));
+    im.src = url;
+  });
+}
