@@ -15,7 +15,7 @@ export const urlProducto = (id) => {
 const qrDataUrl = (texto, px = 480) => QRCode.toDataURL(texto, { errorCorrectionLevel: 'M', margin: 1, width: px, color: { dark: '#1E2A5A', light: '#FFFFFF' } });
 
 const TAMANOS = Object.entries(FORMATOS).map(([value, f]) => ({ value, label: f.label }));
-const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
 /** Etiqueta para vender en persona: foto, nombre, estado, precio y QR a la tienda */
 function Etiqueta({ p, qr, tam }) {
@@ -36,9 +36,9 @@ function Etiqueta({ p, qr, tam }) {
   );
 }
 
-export function EtiquetasSheet({ productos, onClose }) {
+export function EtiquetasSheet({ productos, onClose, publicado, onOtro }) {
   const { notify } = useAdmin();
-  const [tam, setTam] = useState('tarjeta');
+  const [tam, setTam] = useState(publicado ? 'mini' : 'tarjeta');
   const [progreso, setProgreso] = useState(null);
   const [qrs, setQrs] = useState({});
   const [imprimiendo, setImprimiendo] = useState(false);
@@ -99,7 +99,7 @@ export function EtiquetasSheet({ productos, onClose }) {
     setBusy(true);
     try {
       const blob = await generarImagen(uno);
-      const nombre = `etiqueta-${uno.nombre.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').slice(0, 40)}.png`;
+      const nombre = `imagen-${slug(uno.nombre)}.png`;
       const archivo = new File([blob], nombre, { type: 'image/png' });
       if (navigator.canShare?.({ files: [archivo] })) {
         await navigator.share({ files: [archivo], title: uno.nombre, text: `${uno.nombre} · ${money(uno.precio)} · ${urlProducto(uno.id)}` }).catch(() => {});
@@ -141,7 +141,17 @@ export function EtiquetasSheet({ productos, onClose }) {
 
   return (
     <>
-      <Sheet open onClose={onClose} title={uno ? 'Etiqueta con QR' : `Etiquetas con QR (${productos.length})`} wide>
+      <Sheet open onClose={onClose} title={publicado ? '¡Producto publicado!' : uno ? 'Etiqueta con QR' : `Etiquetas con QR (${productos.length})`} wide>
+        {publicado && (
+          <div className="publicado-ok">
+            <I.Check size={20} />
+            <div className="grow"><b>Ya está en tu tienda.</b><small>Descarga su etiqueta con QR para pegarla en el artículo.</small></div>
+            <div className="publicado-btns">
+              <button className="btn sm" disabled={!listos || progreso != null} onClick={descargarPdf}><I.Download size={16} /> {progreso != null ? 'Creando…' : 'Descargar etiqueta'}</button>
+              <a className="btn ghost sm" href={urlProducto(uno.id).replace(location.origin, '')} target="_blank" rel="noopener">Ver en la tienda</a>
+            </div>
+          </div>
+        )}
         <p className="hint">El QR abre este producto en tu tienda con todas sus fotos y precio. Pégala en el artículo o en tu puesto para vender en persona.</p>
         <label className="lbl">Tamaño de la etiqueta</label>
         <Chips wrap label="Tamaño" value={tam} onChange={setTam} options={TAMANOS} />
@@ -162,6 +172,7 @@ export function EtiquetasSheet({ productos, onClose }) {
             <button className="btn ghost sm" disabled={!listos || busy} onClick={descargar}>{busy ? 'Generando…' : 'Imagen para redes / WhatsApp'}</button>
           </div>
         )}
+        {publicado && onOtro && <button className="btn ghost full" onClick={onOtro}><I.Plus size={18} /> Publicar otro producto</button>}
         <p className="hint center">El PDF es tamaño carta: imprímelo en papel adhesivo (o en papel normal y pégalo con cinta) y recorta por la línea punteada.</p>
       </Sheet>
       {imprimiendo && createPortal(
@@ -188,3 +199,33 @@ function partir(g, texto, ancho) {
 }
 
 export { ConditionBadge };
+
+/** QR del producto visible en su ficha, con descarga rápida del sticker en PDF */
+export function QrDetalle({ p, onMas }) {
+  const { notify } = useAdmin();
+  const [qr, setQr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { qrDataUrl(urlProducto(p.id), 300).then(setQr); }, [p.id]);
+  const bajar = async () => {
+    setBusy(true);
+    try {
+      const blob = await etiquetasPdf([p], 'mini', async () => qr || qrDataUrl(urlProducto(p.id), 300));
+      const r = await guardarArchivo(blob, `etiqueta-${slug(p.nombre)}.pdf`, 'application/pdf');
+      if (r === 'descargado') notify('Etiqueta descargada');
+    } catch { notify('No se pudo crear la etiqueta.'); }
+    setBusy(false);
+  };
+  return (
+    <div className="qr-detalle">
+      {qr ? <img src={qr} alt="QR del producto" /> : <span className="etq-qr-cargando" />}
+      <div className="grow">
+        <b>Código QR de este producto</b>
+        <small>Pégalo en el artículo: al escanearlo se abre en tu tienda.</small>
+        <div className="qr-detalle-btns">
+          <button type="button" className="btn sm" disabled={!qr || busy} onClick={bajar}><I.Download size={16} /> {busy ? 'Creando…' : 'Descargar etiqueta'}</button>
+          <button type="button" className="btn ghost sm" onClick={onMas}>Más tamaños</button>
+        </div>
+      </div>
+    </div>
+  );
+}

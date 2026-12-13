@@ -4,7 +4,7 @@ import { cleanText, prepareImage } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, subirMiniatura, useAdmin } from './data.jsx';
-import { EtiquetasSheet } from './Etiquetas.jsx';
+import { EtiquetasSheet, QrDetalle } from './Etiquetas.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
@@ -18,6 +18,7 @@ export function Productos({ param, go }) {
   const [sel, setSel] = useState(() => new Set());
   const [confirmar, setConfirmar] = useState(null); // 'eliminar' | 'ocultar'
   const [etiquetas, setEtiquetas] = useState(null); // productos para generar etiquetas QR
+  const [recien, setRecien] = useState(false); // la etiqueta es de un producto recién publicado
   const [busy, setBusy] = useState(false);
   // Abrir un producto directo desde un enlace (#productos/<id>), por ejemplo desde un pedido o desde la tienda
   const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
@@ -26,6 +27,7 @@ export function Productos({ param, go }) {
     if (param === 'nuevo') { setEditState({ ...EMPTY }); return; }
     const [pid, accion] = param.split('/');
     const p = products.find((x) => x.id === pid);
+    if (p && accion === 'qr') { setEtiquetas([p]); go('productos'); return; }
     if (p) setEditState({ ...toForm(p), _vender: accion === 'vender' && p.stock > 0 });
   }, [param, products]);
   const list = useMemo(() => {
@@ -184,15 +186,16 @@ export function Productos({ param, go }) {
         </div>
       </Sheet>
       {edit && <Editor initial={edit} producto={products.find((x) => x.id === edit.id)} venta={ventaDe[edit.id]} go={go} onClose={() => setEdit(null)}
-        onEtiqueta={(p) => setEtiquetas([p])} />}
-      {etiquetas && <EtiquetasSheet productos={etiquetas} onClose={() => setEtiquetas(null)} />}
+        onEtiqueta={(p) => setEtiquetas([p])} onPublicado={(p) => { setRecien(true); setEtiquetas([p]); }} />}
+      {etiquetas && <EtiquetasSheet productos={etiquetas} publicado={recien} onClose={() => { setEtiquetas(null); setRecien(false); }}
+        onOtro={() => { setEtiquetas(null); setRecien(false); setEditState({ ...EMPTY }); }} />}
     </>
   );
 }
 
 const toForm = (p) => ({ ...p, precio: String(p.precio), precio_antes: p.precio_antes ? String(p.precio_antes) : '', costo: p.costo != null ? String(p.costo) : '', stock: String(p.stock), tallas: p.tallas.join(', ') });
 
-function Editor({ initial, producto, venta, go, onClose, onEtiqueta }) {
+function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado }) {
   const { refresh, notify } = useAdmin();
   const [f, setF] = useState(initial);
   const bloqueado = !!producto && esUnicoVendido(producto);
@@ -257,10 +260,12 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta }) {
       try { row.miniatura = await subirMiniatura(row.imagenes[0]); } catch { row.miniatura = null; }
     } else if (!row.imagenes[0]) row.miniatura = null;
     setBusy(true);
-    const { error } = f.id ? await sb.from('fg_productos').update(row).eq('id', f.id) : await sb.from('fg_productos').insert(row);
+    const { data: nuevo, error } = f.id ? await sb.from('fg_productos').update(row).eq('id', f.id).then((r) => ({ ...r, data: null }))
+      : await sb.from('fg_productos').insert(row).select('id').single();
     setBusy(false);
     if (error) return setErr(errMsg(error));
     notify(f.id ? 'Producto actualizado' : 'Producto publicado'); refresh(); onClose();
+    if (!f.id && nuevo?.id) onPublicado?.({ ...row, id: nuevo.id, vendidos: 0, miniatura: row.miniatura || null });
   };
   const remove = async () => {
     setBusy(true);
@@ -286,6 +291,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta }) {
       )}
       <fieldset className="plain-fs" disabled={bloqueado}>
       <div className="detail-grid">
+        {f.id && producto && <QrDetalle p={producto} onMas={() => onEtiqueta(producto)} />}
         <div className="price-first">
           <Field label="Nombre"><input className="input" maxLength={80} value={f.nombre} onChange={(e) => set('nombre')(e.target.value)} /></Field>
           <div className="row3">

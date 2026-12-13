@@ -298,6 +298,7 @@ function AdminBar({ p }) {
           ) : (<>
             <button className="btn sm" onClick={abrir}>Editar precio y stock</button>
             {p.stock > 0 && <a className="btn sm sold" href={`./admin.html#productos/${p.id}/vender`} target="_blank" rel="noopener">Marcar vendido</a>}
+            <a className="btn ghost sm" href={`./admin.html#productos/${p.id}/qr`} target="_blank" rel="noopener">Etiqueta QR</a>
             <a className="btn ghost sm" href={`./admin.html#productos/${p.id}`} target="_blank" rel="noopener">Editar todo</a>
           </>)}
         </div>

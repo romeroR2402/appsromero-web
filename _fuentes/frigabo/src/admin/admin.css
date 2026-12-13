@@ -276,3 +276,14 @@ body { background: var(--surface-2); }
   .print-mini { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 38mm; gap: 3mm; }
   .print-mini .etq { height: 100%; padding: 2.5mm; }
 }
+
+/* QR en la ficha del producto y aviso de publicado */
+.qr-detalle { grid-column: 1 / -1; display: flex; gap: 14px; align-items: center; border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--surface); }
+.qr-detalle img, .qr-detalle .etq-qr-cargando { width: 92px; height: 92px; flex: none; border-radius: 8px; background: #fff; }
+.qr-detalle b { display: block; } .qr-detalle small { display: block; color: var(--ink-2); font-size: 13px; margin: 2px 0 8px; }
+.qr-detalle-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.plain-fs:disabled .qr-detalle { opacity: 1; }
+.publicado-ok { display: flex; align-items: center; gap: 12px; background: var(--ok-bg); color: var(--ok); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
+.publicado-ok b { display: block; } .publicado-ok small { display: block; color: var(--ink-2); font-size: 13px; }
+.publicado-ok { flex-wrap: wrap; }
+.publicado-btns { display: flex; gap: 8px; flex-wrap: wrap; }
