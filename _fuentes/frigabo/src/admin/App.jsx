@@ -49,6 +49,8 @@ function Login({ msg, onOk }) {
   const [f, setF] = useState({ email: '', pass: '' });
   const [err, setErr] = useState(msg);
   const [busy, setBusy] = useState(false);
+  const [pasos, setPasos] = useState(false);
+  const inst = useInstalar();
   useEffect(() => setErr(msg), [msg]);
   const submit = async (e) => {
     e.preventDefault(); setErr('');
@@ -71,6 +73,14 @@ function Login({ msg, onOk }) {
         <button className="btn full" disabled={busy}><I.Lock size={18} /> {busy ? 'Verificando…' : 'Entrar'}</button>
         <a className="link small" href="./">← Ir a la tienda</a>
       </form>
+      {!inst.instalada && (inst.puede || inst.movil) && (
+        <div className="install-card login-install">
+          <LogoMark size={40} />
+          <div className="grow"><b>Descarga el panel como app</b><small>Gestiona tus pedidos y publica productos desde tu pantalla de inicio.</small></div>
+          <button type="button" className="btn sm" onClick={async () => { if (!(await inst.instalar())) setPasos(true); }}><I.Download size={16} /> Instalar</button>
+        </div>
+      )}
+      <PasosInstalar open={pasos} onClose={() => setPasos(false)} ios={inst.ios} />
     </div>
   );
 }
@@ -89,19 +99,47 @@ const NAV = [
 const MOVIL = ['resumen', 'pedidos', 'productos'];
 
 /** Botón/aviso para instalar el panel como app (Android/Chrome: aviso nativo; iPhone: instrucciones) */
+// Android avisa "se puede instalar" una sola vez y muy pronto (antes de iniciar sesión): se guarda aquí.
+let avisoInstalar = null;
+const oyentesInstalar = new Set();
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); avisoInstalar = e; oyentesInstalar.forEach((f) => f()); });
+addEventListener('appinstalled', () => { avisoInstalar = null; oyentesInstalar.forEach((f) => f()); });
+
 function useInstalar() {
-  const [evento, setEvento] = useState(null);
+  const [, forzar] = useState(0);
+  useEffect(() => { const f = () => forzar((n) => n + 1); oyentesInstalar.add(f); return () => oyentesInstalar.delete(f); }, []);
   const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  useEffect(() => {
-    const on = (e) => { e.preventDefault(); setEvento(e); };
-    addEventListener('beforeinstallprompt', on);
-    const listo = () => setEvento(null);
-    addEventListener('appinstalled', listo);
-    return () => { removeEventListener('beforeinstallprompt', on); removeEventListener('appinstalled', listo); };
-  }, []);
-  const instalar = async () => { if (!evento) return false; evento.prompt(); await evento.userChoice.catch(() => null); setEvento(null); return true; };
-  return { instalada, ios, puede: !!evento, instalar };
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const movil = ios || /android/i.test(navigator.userAgent);
+  const instalar = async () => {
+    const ev = avisoInstalar;
+    if (!ev) return false;
+    ev.prompt(); await ev.userChoice.catch(() => null); avisoInstalar = null; forzar((n) => n + 1); return true;
+  };
+  return { instalada, ios, movil, puede: !!avisoInstalar, instalar };
+}
+
+function PasosInstalar({ open, onClose, ios }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Instalar el panel en tu teléfono">
+      {ios ? (
+        <ol className="pasos-ios">
+          <li>Abre esta página en <b>Safari</b>.</li>
+          <li>Toca el botón <b>Compartir</b> (el cuadrito con flecha hacia arriba).</li>
+          <li>Elige <b>“Agregar a pantalla de inicio”</b> y luego <b>Agregar</b>.</li>
+          <li>Abre <b>F&amp;G Panel</b> desde tu pantalla de inicio.</li>
+        </ol>
+      ) : (
+        <ol className="pasos-ios">
+          <li>Abre esta página en <b>Chrome</b>.</li>
+          <li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
+          <li>Elige <b>“Instalar app”</b> o <b>“Agregar a pantalla principal”</b>.</li>
+          <li>Abre <b>F&amp;G Panel</b> desde tu pantalla de inicio.</li>
+        </ol>
+      )}
+      <button className="btn full" onClick={onClose}>Entendido</button>
+    </Sheet>
+  );
 }
 
 function Shell() {
@@ -123,7 +161,7 @@ function Shell() {
   const badgeMas = NAV.filter((n) => !MOVIL.includes(n.k)).reduce((t, n) => t + (badge[n.k] || 0), 0);
   const Page = { resumen: Resumen, pedidos: Pedidos, productos: Productos, clientes: Clientes, casos: Casos, privacidad: Privacidad, ajustes: Ajustes }[tab] || Resumen;
   const pedirInstalar = async () => { if (!(await inst.instalar())) setGuiaIos(true); };
-  const mostrarInstalar = !inst.instalada && (inst.puede || inst.ios);
+  const mostrarInstalar = !inst.instalada && (inst.puede || inst.movil);
 
   return (
     <div className="admin">
@@ -194,23 +232,7 @@ function Shell() {
           <li><button onClick={() => sb.auth.signOut()}><I.LogOut size={22} /><span className="grow">Cerrar sesión</span></button></li>
         </ul>
       </Sheet>
-      <Sheet open={guiaIos} onClose={() => setGuiaIos(false)} title="Instalar en tu teléfono">
-        {inst.ios ? (
-          <ol className="pasos-ios">
-            <li>Abre esta página en <b>Safari</b>.</li>
-            <li>Toca el botón <b>Compartir</b> (el cuadrito con flecha hacia arriba).</li>
-            <li>Elige <b>“Agregar a pantalla de inicio”</b> y luego <b>Agregar</b>.</li>
-            <li>Abre <b>F&amp;G Panel</b> desde tu pantalla de inicio.</li>
-          </ol>
-        ) : (
-          <ol className="pasos-ios">
-            <li>Abre esta página en <b>Chrome</b>.</li>
-            <li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
-            <li>Elige <b>“Instalar app”</b> o <b>“Agregar a pantalla principal”</b>.</li>
-          </ol>
-        )}
-        <button className="btn full" onClick={() => setGuiaIos(false)}>Entendido</button>
-      </Sheet>
+      <PasosInstalar open={guiaIos} onClose={() => setGuiaIos(false)} ios={inst.ios} />
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );

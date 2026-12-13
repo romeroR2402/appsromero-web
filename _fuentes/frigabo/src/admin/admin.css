@@ -297,3 +297,9 @@ body { background: var(--surface-2); }
 .etq-inicio .input { width: 76px; text-align: center; font-weight: 700; }
 .cola-listo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--ok-bg); border-radius: var(--r-sm); padding: 10px 12px; margin-top: 10px; font-size: 14px; }
 .cola-listo span { flex: 1; }
+/* Instalar desde el inicio de sesión */
+.login-wrap { align-content: center; gap: 14px; }
+.login-install { width: 100%; max-width: 380px; margin: 0; background: var(--surface); color: var(--ink, inherit); box-shadow: var(--shadow); }
+.login-install small { color: var(--ink-2); }
+.pedidos-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin: 4px 0 10px; }
+.pedidos-bar small { color: var(--ink-2); }

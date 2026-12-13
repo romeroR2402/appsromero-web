@@ -4,6 +4,38 @@ import { cleanText } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet, StatusPill } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
+import { guardarArchivo } from './etiquetasPdf.js';
+
+/** Celda CSV segura: comillas escapadas y sin fórmulas (= + - @) que Excel pudiera ejecutar. */
+const celda = (v) => {
+  if (v == null) return '';
+  if (typeof v === 'number') return String(v);
+  let t = String(v).replace(/\r?\n/g, ' ').trim();
+  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
+  return /[",;]/.test(t) || t !== String(v) ? `"${t.replace(/"/g, '""')}"` : t;
+};
+const fecha = (d) => {
+  if (!d) return '';
+  const x = new Date(d), z = (n) => String(n).padStart(2, '0');
+  return `${x.getFullYear()}-${z(x.getMonth() + 1)}-${z(x.getDate())} ${z(x.getHours())}:${z(x.getMinutes())}`;
+};
+const ENTREGA = { paqueteria: 'Paquetería', lugar: 'Punto de entrega' };
+
+export function pedidosCsv(lista) {
+  const cab = ['Folio', 'Fecha', 'Estado', 'Cliente', 'Teléfono', 'Correo', 'Entrega', 'Lugar o dirección', 'Referencias', 'Día', 'Horario',
+    'Pago', 'Artículos', 'Piezas', 'Subtotal', 'Envío', 'Total', 'Guía', 'Nota del cliente', 'Nota interna'];
+  const filas = lista.map((o) => {
+    const items = o.items || [];
+    return [o.folio, fecha(o.creado), ESTADOS[o.estado]?.label || o.estado, o.nombre, o.telefono, o.correo,
+      ENTREGA[o.entrega_tipo] || 'Metro', o.entrega_tipo === 'paqueteria' || o.entrega_tipo === 'lugar' ? o.entrega_lugar : (o.entrega_nombre || 'Metro Iztacalco'),
+      o.direccion?.referencias, o.entrega_tipo === 'paqueteria' ? '' : o.dia, o.entrega_tipo === 'paqueteria' ? '' : o.horario,
+      o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo',
+      items.map((i) => `${i.qty} x ${i.nombre}${i.talla ? ` (talla ${i.talla})` : ''}`).join(' | '),
+      items.reduce((n, i) => n + Number(i.qty || 0), 0),
+      Number(o.subtotal || 0), Number(o.envio || 0), Number(o.total || 0), o.guia, o.nota, o.nota_admin].map(celda).join(',');
+  });
+  return '\uFEFF' + [cab.map(celda).join(','), ...filas].join('\r\n');
+}
 
 const FILTROS = [
   { value: 'activos', label: 'Activos' }, { value: 'pago_pendiente', label: 'Esperando pago' },
@@ -12,7 +44,7 @@ const FILTROS = [
 ];
 
 export function Pedidos({ go }) {
-  const { orders } = useAdmin();
+  const { orders, notify } = useAdmin();
   const [filtro, setFiltro] = useState('activos');
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(null);
@@ -24,6 +56,11 @@ export function Pedidos({ go }) {
   }, [orders, filtro, q]);
   const o = orders.find((x) => x.id === sel);
   const vencido = (x) => x.estado === 'pago_pendiente' && x.vence && new Date(x.vence) < new Date();
+  const descargar = async () => {
+    const nombre = `pedidos-${FILTROS.find((f) => f.value === filtro)?.label.toLowerCase().replace(/\s+/g, '-') || 'todos'}-${fecha(new Date()).slice(0, 10)}.csv`;
+    const r = await guardarArchivo(new Blob([pedidosCsv(list)], { type: 'text/csv;charset=utf-8' }), nombre, 'text/csv');
+    if (r === 'descargado') notify(`Descargados ${list.length} pedidos`);
+  };
 
   return (
     <>
@@ -31,6 +68,10 @@ export function Pedidos({ go }) {
         <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Folio, nombre o teléfono" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar pedidos" /></label>
       </div>
       <Chips label="Filtro" options={FILTROS} value={filtro} onChange={setFiltro} />
+      <div className="pedidos-bar">
+        <small>{list.length} {list.length === 1 ? 'pedido' : 'pedidos'}</small>
+        <button className="btn ghost sm" onClick={descargar} disabled={!list.length}><I.Download size={16} /> Descargar en Excel</button>
+      </div>
       {!list.length ? <p className="muted pad">No hay pedidos con este filtro.</p> : (
         <div className="table-wrap">
           <table className="table">
