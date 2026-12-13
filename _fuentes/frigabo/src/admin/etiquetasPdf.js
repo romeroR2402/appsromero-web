@@ -79,27 +79,121 @@ function etiquetaPdf(doc, p, qr, foto, x, y, f) {
   }
 }
 
-/** PDF tamaño carta con las etiquetas acomodadas en cuadrícula. Regresa un Blob. */
-export async function etiquetasPdf(productos, formato, qrDe, alAvanzar) {
-  // qrDe(p) regresa el QR como data URL PNG
+const HOJA = { w: 215.9, h: 279.4 }; // carta, en mm
+
+/** Posición de cada etiqueta en las hojas. `inicio` salta espacios ya usados de la primera hoja. */
+export function acomodo(n, formato, inicio = 0) {
+  const f = FORMATOS[formato];
+  const gx = f.cols > 1 ? (HOJA.w - f.cols * f.w) / (f.cols + 1) : (HOJA.w - f.w) / 2;
+  const gy = f.rows > 1 ? (HOJA.h - f.rows * f.h) / (f.rows + 1) : (HOJA.h - f.h) / 2;
+  const porHoja = f.cols * f.rows;
+  const ini = Math.max(0, Math.min(porHoja - 1, inicio));
+  return Array.from({ length: n }, (_, i) => {
+    const pos = i + ini, k = pos % porHoja, col = k % f.cols, row = Math.floor(k / f.cols);
+    return { hoja: Math.floor(pos / porHoja), x: gx + col * (f.w + gx), y: gy + row * (f.h + gy) };
+  });
+}
+
+async function fotoDe(p, f) {
+  if (!f.foto || !p.imagenes[0]) return null;
+  return fotoRecortada(p.imagenes[0], (f.w - (f.w > 100 ? 14 : 8)) / (f.w > 100 ? 70 : 34)).catch(() => null);
+}
+
+/** PDF tamaño carta con todas las etiquetas juntas en cuadrícula. Regresa un Blob. */
+export async function etiquetasPdf(productos, formato, qrDe, alAvanzar, inicio = 0) {
   const { jsPDF } = await import('jspdf');
   const f = FORMATOS[formato];
   const doc = new jsPDF({ unit: 'mm', format: 'letter', orientation: 'portrait', compress: true });
-  const W = 215.9, H = 279.4;
-  const gx = f.cols > 1 ? (W - f.cols * f.w) / (f.cols + 1) : (W - f.w) / 2;
-  const gy = f.rows > 1 ? (H - f.rows * f.h) / (f.rows + 1) : (H - f.h) / 2;
-  const porHoja = f.cols * f.rows;
+  const pos = acomodo(productos.length, formato, inicio);
+  let hoja = 0;
   for (let i = 0; i < productos.length; i++) {
-    if (i > 0 && i % porHoja === 0) doc.addPage();
-    const k = i % porHoja, col = k % f.cols, row = Math.floor(k / f.cols);
-    const x = gx + col * (f.w + gx), y = gy + row * (f.h + gy);
+    while (pos[i].hoja > hoja) { doc.addPage(); hoja++; }
     const p = productos[i];
-    let foto = null;
-    if (f.foto && p.imagenes[0]) foto = await fotoRecortada(p.imagenes[0], (f.w - (f.w > 100 ? 14 : 8)) / (f.w > 100 ? 70 : 34)).catch(() => null);
-    etiquetaPdf(doc, p, await qrDe(p), foto, x, y, f);
+    etiquetaPdf(doc, p, await qrDe(p), await fotoDe(p, f), pos[i].x, pos[i].y, f);
     alAvanzar?.(i + 1);
   }
   return doc.output('blob');
+}
+
+/** Lienzo (canvas) con la misma interfaz que usa etiquetaPdf, para producir JPG idénticos al PDF. */
+function lienzo(wMm, hMm, dpi) {
+  const s = dpi / 25.4; // px por mm
+  const c = document.createElement('canvas'); c.width = Math.round(wMm * s); c.height = Math.round(hMm * s);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  const imgs = new Map(); let pt = 10, peso = 'normal', dash = [];
+  const rgb = (a) => `rgb(${a.join(',')})`;
+  const fuente = () => { g.font = `${peso === 'bold' ? 700 : 400} ${pt * 0.3528 * s}px Helvetica, Arial, sans-serif`; };
+  const api = {
+    canvas: c, imgs, ox: 0, oy: 0,
+    setDrawColor: (...a) => { g.strokeStyle = rgb(a); }, setFillColor: (...a) => { g.fillStyle = rgb(a); }, setTextColor: (...a) => { api._txt = rgb(a); },
+    setLineWidth: (w) => { g.lineWidth = w * s; }, setLineDashPattern: (d) => { dash = d.map((x) => x * s); },
+    setFont: (_f, st) => { peso = st; fuente(); }, setFontSize: (n) => { pt = n; fuente(); },
+    getTextWidth: (t) => g.measureText(t).width / s,
+    splitTextToSize: (t, ancho) => { const out = []; let l = ''; t.split(/\s+/).forEach((w) => { const x = l ? `${l} ${w}` : w; if (g.measureText(x).width / s > ancho && l) { out.push(l); l = w; } else l = x; }); if (l) out.push(l); return out; },
+    text: (t, x, y, o = {}) => { g.save(); g.fillStyle = api._txt || '#000'; g.textAlign = o.align === 'center' ? 'center' : 'left'; g.fillText(t, (x + api.ox) * s, (y + api.oy) * s); g.restore(); },
+    rect: (x, y, w, h) => { g.fillRect((x + api.ox) * s, (y + api.oy) * s, w * s, h * s); },
+    roundedRect: (x, y, w, h, r, _r2, estilo) => { g.save(); g.setLineDash(estilo === 'S' ? dash : []); g.beginPath(); g.roundRect((x + api.ox) * s, (y + api.oy) * s, w * s, h * s, r * s); estilo === 'S' ? g.stroke() : g.fill(); g.restore(); },
+    line: (x1, y1, x2, y2) => { g.beginPath(); g.moveTo((x1 + api.ox) * s, (y1 + api.oy) * s); g.lineTo((x2 + api.ox) * s, (y2 + api.oy) * s); g.stroke(); },
+    addImage: (src, _t, x, y, w, h) => { const im = imgs.get(src); if (im) g.drawImage(im, (x + api.ox) * s, (y + api.oy) * s, w * s, h * s); },
+    jpg: () => new Promise((res) => c.toBlob(res, 'image/jpeg', 0.92)),
+  };
+  fuente();
+  return api;
+}
+
+/**
+ * Etiquetas como JPG.
+ *  - modo 'hojas': una imagen por hoja carta (200 dpi), con todas las etiquetas juntas, lista para imprimir.
+ *  - modo 'etiquetas': una imagen por etiqueta (300 dpi), para impresoras de etiquetas.
+ * Regresa [{ blob, nombre }].
+ */
+export async function etiquetasJpg(productos, formato, qrDe, alAvanzar, { modo = 'hojas', inicio = 0, base = 'etiquetas' } = {}) {
+  await document.fonts?.ready;
+  const f = FORMATOS[formato];
+  const preparar = async (cv, p) => {
+    const qr = await qrDe(p); const foto = await fotoDe(p, f);
+    cv.imgs.set(qr, await cargar(qr)); if (foto) cv.imgs.set(foto, await cargar(foto));
+    return { qr, foto };
+  };
+  const out = [];
+  if (modo === 'etiquetas') {
+    for (let i = 0; i < productos.length; i++) {
+      const p = productos[i]; const cv = lienzo(f.w + 2, f.h + 2, 300);
+      const { qr, foto } = await preparar(cv, p);
+      etiquetaPdf(cv, p, qr, foto, 1, 1, f);
+      out.push({ blob: await cv.jpg(), nombre: `${base}-${String(i + 1).padStart(2, '0')}.jpg` });
+      alAvanzar?.(i + 1);
+    }
+    return out;
+  }
+  const pos = acomodo(productos.length, formato, inicio);
+  const totalHojas = pos.length ? pos[pos.length - 1].hoja + 1 : 0;
+  for (let h = 0; h < totalHojas; h++) {
+    const cv = lienzo(HOJA.w, HOJA.h, 200);
+    for (let i = 0; i < productos.length; i++) {
+      if (pos[i].hoja !== h) continue;
+      const { qr, foto } = await preparar(cv, productos[i]);
+      etiquetaPdf(cv, productos[i], qr, foto, pos[i].x, pos[i].y, f);
+      alAvanzar?.(i + 1);
+    }
+    out.push({ blob: await cv.jpg(), nombre: `${base}-hoja-${h + 1}.jpg` });
+  }
+  return out;
+}
+
+/** Guardar varios archivos: en celular, un solo "Compartir"; en computadora, se descargan uno tras otro. */
+export async function guardarArchivos(lista, tipo) {
+  if (lista.length === 1) return guardarArchivo(lista[0].blob, lista[0].nombre, tipo);
+  const archivos = lista.map((x) => new File([x.blob], x.nombre, { type: tipo }));
+  if (/android|iphone|ipad|ipod/i.test(navigator.userAgent) && navigator.canShare?.({ files: archivos })) {
+    try { await navigator.share({ files: archivos, title: 'Etiquetas Fri & Gabo' }); return 'compartido'; } catch (e) { if (e?.name === 'AbortError') return 'cancelado'; }
+  }
+  for (const x of lista) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(x.blob); a.download = x.nombre;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  return 'descargado';
 }
 
 /** Sticker como imagen PNG en alta resolución (63 × 40 mm a 300 dpi) para impresoras de etiquetas. */

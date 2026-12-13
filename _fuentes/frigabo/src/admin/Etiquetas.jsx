@@ -5,7 +5,7 @@ import { CONDITIONS, money } from '../lib/db.js';
 import { Chips, ConditionBadge, Img, Sheet, LogoMark } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { useAdmin } from './data.jsx';
-import { FORMATOS, etiquetasPdf, guardarArchivo, stickerPng } from './etiquetasPdf.js';
+import { FORMATOS, acomodo, etiquetasJpg, etiquetasPdf, guardarArchivo, guardarArchivos, stickerPng } from './etiquetasPdf.js';
 
 /** Enlace público del producto en la tienda (lo que abre el QR) */
 export const urlProducto = (id) => {
@@ -36,10 +36,13 @@ function Etiqueta({ p, qr, tam }) {
   );
 }
 
-export function EtiquetasSheet({ productos, onClose, publicado, onOtro }) {
+export function EtiquetasSheet({ productos, onClose, publicado, onOtro, cola, onVaciarCola }) {
   const { notify } = useAdmin();
   const [tam, setTam] = useState(publicado ? 'mini' : 'tarjeta');
   const [progreso, setProgreso] = useState(null);
+  const [archivo, setArchivo] = useState('pdf'); // pdf | jpg-hojas | jpg-etiquetas
+  const [inicio, setInicio] = useState(1);        // posición donde empieza la primera etiqueta en la hoja
+  const [listo, setListo] = useState(false);
   const [qrs, setQrs] = useState({});
   const [imprimiendo, setImprimiendo] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -112,14 +115,24 @@ export function EtiquetasSheet({ productos, onClose, publicado, onOtro }) {
     setBusy(false);
   };
   const qrDe = async (p) => qrDataUrl(urlProducto(p.id), 300); // QR ligero para PDF/sticker
-  const descargarPdf = async () => {
+  const porHoja = FORMATOS[tam].cols * FORMATOS[tam].rows;
+  const ini = Math.max(0, Math.min(porHoja, Number(inicio) || 1) - 1);
+  const nHojas = archivo === 'jpg-etiquetas' ? 0 : (acomodo(productos.length, tam, ini).at(-1)?.hoja ?? 0) + 1;
+  const base = uno ? `etiqueta-${slug(uno.nombre)}` : `etiquetas-fri-gabo-${productos.length}`;
+  const descargarPdf = async (forzarPdf) => {
     setProgreso(0);
     try {
-      const blob = await etiquetasPdf(productos, tam, qrDe, setProgreso);
-      const nombre = uno ? `etiqueta-${slug(uno.nombre)}.pdf` : `etiquetas-fri-gabo-${productos.length}.pdf`;
-      const r = await guardarArchivo(blob, nombre, 'application/pdf');
-      if (r === 'descargado') notify('PDF descargado: ábrelo e imprímelo');
-    } catch { notify('No se pudo crear el PDF. Revisa tu conexión e intenta de nuevo.'); }
+      if (archivo === 'pdf' || forzarPdf === true) {
+        const blob = await etiquetasPdf(productos, tam, qrDe, setProgreso, ini);
+        const r = await guardarArchivo(blob, `${base}.pdf`, 'application/pdf');
+        if (r === 'descargado') notify('PDF descargado: ábrelo e imprímelo');
+      } else {
+        const lista = await etiquetasJpg(productos, tam, qrDe, setProgreso, { modo: archivo === 'jpg-hojas' ? 'hojas' : 'etiquetas', inicio: ini, base });
+        const r = await guardarArchivos(lista, 'image/jpeg');
+        if (r === 'descargado') notify(`${lista.length} imagen${lista.length === 1 ? '' : 'es'} JPG descargada${lista.length === 1 ? '' : 's'}`);
+      }
+      setListo(true);
+    } catch { notify('No se pudieron crear las etiquetas. Revisa tu conexión e intenta de nuevo.'); }
     setProgreso(null);
   };
   const descargarSticker = async () => {
@@ -145,9 +158,9 @@ export function EtiquetasSheet({ productos, onClose, publicado, onOtro }) {
         {publicado && (
           <div className="publicado-ok">
             <I.Check size={20} />
-            <div className="grow"><b>Ya está en tu tienda.</b><small>Descarga su etiqueta con QR para pegarla en el artículo.</small></div>
+            <div className="grow"><b>Ya está en tu tienda.</b><small>Se agregó a tus <b>etiquetas por imprimir</b> para imprimirla junto con otras y no gastar una hoja. O descárgala ahora.</small></div>
             <div className="publicado-btns">
-              <button className="btn sm" disabled={!listos || progreso != null} onClick={descargarPdf}><I.Download size={16} /> {progreso != null ? 'Creando…' : 'Descargar etiqueta'}</button>
+              <button className="btn sm" disabled={!listos || progreso != null} onClick={() => descargarPdf(true)}><I.Download size={16} /> {progreso != null ? 'Creando…' : 'Descargar etiqueta'}</button>
               <a className="btn ghost sm" href={urlProducto(uno.id).replace(location.origin, '')} target="_blank" rel="noopener">Ver en la tienda</a>
             </div>
           </div>
@@ -160,12 +173,31 @@ export function EtiquetasSheet({ productos, onClose, publicado, onOtro }) {
         </div>
         {!uno && productos.length > 6 && <p className="muted small center">… y {productos.length - 6} más en la impresión ({hojas.length} hoja{hojas.length === 1 ? '' : 's'}).</p>}
         {uno && <p className="small center etq-url"><span className="muted">Enlace:</span> {urlProducto(uno.id)} <button className="link inline" onClick={copiarEnlace}>Copiar</button></p>}
+        <label className="lbl">Descargar como</label>
+        <Chips wrap label="Archivo" value={archivo} onChange={setArchivo} options={[
+          { value: 'pdf', label: 'PDF (hojas carta)' },
+          { value: 'jpg-hojas', label: 'JPG por hoja' },
+          { value: 'jpg-etiquetas', label: 'JPG por etiqueta' },
+        ]} />
+        {archivo !== 'jpg-etiquetas' ? (
+          <div className="etq-inicio">
+            <label htmlFor="etq-ini"><b>Empezar en la posición</b><small>Si tu hoja adhesiva ya tiene etiquetas usadas, salta esos espacios (1 a {porHoja}, de izquierda a derecha).</small></label>
+            <input id="etq-ini" className="input" type="number" inputMode="numeric" min={1} max={porHoja} value={inicio} onChange={(e) => setInicio(e.target.value.replace(/\D/g, '').slice(0, 2))} />
+          </div>
+        ) : <p className="hint">Una imagen JPG por cada etiqueta, en alta resolución (300 dpi): para impresoras de etiquetas o para acomodarlas tú.</p>}
+        {archivo !== 'jpg-etiquetas' && <p className="muted small center">{productos.length} etiqueta{productos.length === 1 ? '' : 's'} en {nHojas} hoja{nHojas === 1 ? '' : 's'} carta ({porHoja} por hoja).</p>}
         <div className="sheet-actions etq-actions">
           <button className="btn" disabled={!listos || progreso != null} onClick={descargarPdf}>
-            <I.Download size={18} /> {progreso != null ? `Creando PDF… ${progreso}/${productos.length}` : `Descargar PDF para imprimir${!uno ? ` (${productos.length})` : ''}`}
+            <I.Download size={18} /> {progreso != null ? `Creando… ${progreso}/${productos.length}` : archivo === 'pdf' ? `Descargar PDF${!uno ? ` (${productos.length})` : ''}` : archivo === 'jpg-hojas' ? `Descargar ${nHojas} JPG` : `Descargar ${productos.length} JPG`}
           </button>
           <button className="btn ghost" disabled={!listos} onClick={() => setImprimiendo(true)}><I.Receipt size={18} /> Imprimir aquí</button>
         </div>
+        {cola && listo && (
+          <div className="cola-listo">
+            <span>¿Ya las imprimiste? Vacía la lista para empezar una nueva.</span>
+            <button className="btn sm" onClick={onVaciarCola}>Vaciar etiquetas por imprimir</button>
+          </div>
+        )}
         {uno && (
           <div className="etq-actions etq-extra">
             <button className="btn ghost sm" disabled={!listos || busy} onClick={descargarSticker}>Sticker en imagen (PNG, 300 dpi)</button>
@@ -173,7 +205,7 @@ export function EtiquetasSheet({ productos, onClose, publicado, onOtro }) {
           </div>
         )}
         {publicado && onOtro && <button className="btn ghost full" onClick={onOtro}><I.Plus size={18} /> Publicar otro producto</button>}
-        <p className="hint center">El PDF es tamaño carta: imprímelo en papel adhesivo (o en papel normal y pégalo con cinta) y recorta por la línea punteada.</p>
+        <p className="hint center">El PDF y los JPG por hoja son tamaño carta: imprímelos al 100 % (tamaño real) en papel adhesivo, o en papel normal y pégalos con cinta, y recorta por la línea punteada.</p>
       </Sheet>
       {imprimiendo && createPortal(
         <div id="print-root">
@@ -201,7 +233,7 @@ function partir(g, texto, ancho) {
 export { ConditionBadge };
 
 /** QR del producto visible en su ficha, con descarga rápida del sticker en PDF */
-export function QrDetalle({ p, onMas }) {
+export function QrDetalle({ p, onMas, enCola, onCola }) {
   const { notify } = useAdmin();
   const [qr, setQr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -220,10 +252,11 @@ export function QrDetalle({ p, onMas }) {
       {qr ? <img src={qr} alt="QR del producto" /> : <span className="etq-qr-cargando" />}
       <div className="grow">
         <b>Código QR de este producto</b>
-        <small>Pégalo en el artículo: al escanearlo se abre en tu tienda.</small>
+        <small>Pégalo en el artículo: al escanearlo se abre en tu tienda. Junta varios en “Agregar a la hoja” para no gastar una hoja por etiqueta.</small>
         <div className="qr-detalle-btns">
           <button type="button" className="btn sm" disabled={!qr || busy} onClick={bajar}><I.Download size={16} /> {busy ? 'Creando…' : 'Descargar etiqueta'}</button>
-          <button type="button" className="btn ghost sm" onClick={onMas}>Más tamaños</button>
+          <button type="button" className={`btn sm ${enCola ? 'ghost' : 'cola-add'}`} onClick={onCola}>{enCola ? '✓ En la hoja por imprimir' : '+ Agregar a la hoja'}</button>
+          <button type="button" className="btn ghost sm" onClick={onMas}>Más opciones</button>
         </div>
       </div>
     </div>

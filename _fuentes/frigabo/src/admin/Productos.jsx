@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, CONDITIONS, errMsg, fmtDateTime, money } from '../lib/db.js';
-import { cleanText, prepareImage } from '../security.js';
+import { cleanText, prepareImage, readJSON, writeJSON } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, subirMiniatura, useAdmin } from './data.jsx';
@@ -19,6 +19,12 @@ export function Productos({ param, go }) {
   const [confirmar, setConfirmar] = useState(null); // 'eliminar' | 'ocultar'
   const [etiquetas, setEtiquetas] = useState(null); // productos para generar etiquetas QR
   const [recien, setRecien] = useState(false); // la etiqueta es de un producto recién publicado
+  // Etiquetas por imprimir: se juntan para imprimirlas en las mismas hojas (guardado en este teléfono)
+  const [cola, setColaState] = useState(() => readJSON('fg_cola_etiquetas', []));
+  const [verCola, setVerCola] = useState(false);
+  const setCola = (fn) => setColaState((c) => { const n = typeof fn === 'function' ? fn(c) : fn; writeJSON('fg_cola_etiquetas', n); return n; });
+  const toggleCola = (id) => setCola((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const enCola = products.filter((p) => cola.includes(p.id));
   const [busy, setBusy] = useState(false);
   // Abrir un producto directo desde un enlace (#productos/<id>), por ejemplo desde un pedido o desde la tienda
   const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
@@ -100,6 +106,7 @@ export function Productos({ param, go }) {
       <div className="toolbar">
         <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar productos" /></label>
         {!selMode && <button className="btn" onClick={() => setEdit({ ...EMPTY })}><I.Plus size={18} /> Nuevo producto</button>}
+        {!selMode && enCola.length > 0 && <button className="btn cola-btn" onClick={() => setVerCola(true)}><I.Qr size={18} /> Etiquetas por imprimir <b>{enCola.length}</b></button>}
         <button className={`btn ${selMode ? '' : 'ghost'}`} onClick={() => (selMode ? salirSel() : setSelMode(true))}>
           {selMode ? <><I.Close size={18} /> Terminar selección</> : <><I.Check size={18} /> Seleccionar</>}
         </button>
@@ -116,6 +123,7 @@ export function Productos({ param, go }) {
           <b>{sel.size} seleccionado(s)</b>
           <div className="sel-actions">
             <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setEtiquetas(elegidos)}>Etiquetas QR</button>
+            <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => { setCola((c) => [...new Set([...c, ...elegidos.map((p) => p.id)])]); notify(`${elegidos.length} agregada(s) a etiquetas por imprimir`); salirSel(); }}>+ Por imprimir</button>
             <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setConfirmar('ocultar')}>Ocultar</button>
             <button className="btn sm danger-solid" disabled={!sel.size || busy} onClick={() => setConfirmar('eliminar')}><I.Trash size={16} /> Eliminar</button>
           </div>
@@ -186,7 +194,9 @@ export function Productos({ param, go }) {
         </div>
       </Sheet>
       {edit && <Editor initial={edit} producto={products.find((x) => x.id === edit.id)} venta={ventaDe[edit.id]} go={go} onClose={() => setEdit(null)}
-        onEtiqueta={(p) => setEtiquetas([p])} onPublicado={(p) => { setRecien(true); setEtiquetas([p]); }} />}
+        onEtiqueta={(p) => setEtiquetas([p])} onPublicado={(p) => { setCola((c) => [...new Set([...c, p.id])]); setRecien(true); setEtiquetas([p]); }}
+        enCola={cola.includes(edit.id)} onToggleCola={() => toggleCola(edit.id)} />}
+      {verCola && <EtiquetasSheet productos={enCola} cola onClose={() => setVerCola(false)} onVaciarCola={() => { setCola([]); setVerCola(false); notify('Lista de etiquetas vaciada'); }} />}
       {etiquetas && <EtiquetasSheet productos={etiquetas} publicado={recien} onClose={() => { setEtiquetas(null); setRecien(false); }}
         onOtro={() => { setEtiquetas(null); setRecien(false); setEditState({ ...EMPTY }); }} />}
     </>
@@ -195,7 +205,7 @@ export function Productos({ param, go }) {
 
 const toForm = (p) => ({ ...p, precio: String(p.precio), precio_antes: p.precio_antes ? String(p.precio_antes) : '', costo: p.costo != null ? String(p.costo) : '', stock: String(p.stock), tallas: p.tallas.join(', ') });
 
-function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado }) {
+function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado, enCola, onToggleCola }) {
   const { refresh, notify } = useAdmin();
   const [f, setF] = useState(initial);
   const bloqueado = !!producto && esUnicoVendido(producto);
@@ -291,7 +301,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
       )}
       <fieldset className="plain-fs" disabled={bloqueado}>
       <div className="detail-grid">
-        {f.id && producto && <QrDetalle p={producto} onMas={() => onEtiqueta(producto)} />}
+        {f.id && producto && <QrDetalle p={producto} onMas={() => onEtiqueta(producto)} enCola={enCola} onCola={onToggleCola} />}
         <div className="price-first">
           <Field label="Nombre"><input className="input" maxLength={80} value={f.nombre} onChange={(e) => set('nombre')(e.target.value)} /></Field>
           <div className="row3">
