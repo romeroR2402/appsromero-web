@@ -1,10 +1,10 @@
 // Service worker de la tienda Fri & Gabo: guarda código, letras y fotos para que abra rápido.
 // Nunca guarda datos privados: pedidos, cuenta y catálogo siempre se piden en vivo a Supabase.
-const CACHE = 'fg-tienda-v1';
+const CACHE = 'fg-tienda-v2';
 const FOTOS = 'fg-fotos-v1';
 const MAX_FOTOS = 250;
 
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './logo.svg'])).then(() => self.skipWaiting())); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './logo.svg', './tienda.webmanifest', './app-icon-192.png', './app-icon-512.png'])).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('fg-tienda-') && k !== CACHE) || (k.startsWith('fg-fotos-') && k !== FOTOS)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });

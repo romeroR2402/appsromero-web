@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AVISO_VERSION, CASO_TIPOS, ESTADOS, errMsg, fmtDateTime, fmtDay, money } from '../lib/db.js';
 import { AvisoCorto, ConsentimientoPendiente } from './Privacidad.jsx';
+import { useInstalarApp } from './Instalar.jsx';
 import { sb, useStore } from './store.jsx';
 import { cleanText, formatClabe, isValidEmail, isValidPhone, onlyDigits, passwordIssue } from '../security.js';
 import { CasoPill, Chips, ConditionBadge, Empty, Field, Header, Img, LogoMark, Sheet, Spinner, StatusPill, Wordmark } from '../components/UI.jsx';
@@ -116,6 +117,7 @@ function NewPassword({ go }) {
 
 export function CuentaScreen({ go }) {
   const { user, perfil, setPerfil, notify, authReady, favs, esAdmin } = useStore();
+  const app = useInstalarApp();
   const [edit, setEdit] = useState(false);
   const [f, setF] = useState({ nombre: '', telefono: '' });
   const [err, setErr] = useState('');
@@ -169,8 +171,10 @@ export function CuentaScreen({ go }) {
         <li><button onClick={() => go('/favoritos')}><I.Heart /> Favoritos ({favs.length}) <I.Arrow size={16} /></button></li>
         <li><button onClick={() => go('/mis-datos')}><I.Lock /> Privacidad y mis datos <I.Arrow size={16} /></button></li>
         <li><button onClick={() => go('/seguridad')}><I.Shield /> Compra segura <I.Arrow size={16} /></button></li>
+        {app.disponible && <li><button onClick={app.instalar}><I.Download /> Instalar la app en este teléfono <I.Arrow size={16} /></button></li>}
         <li><button onClick={async () => { await sb.auth.signOut(); notify('Sesión cerrada'); go('/'); }}><I.LogOut /> Cerrar sesión</button></li>
       </ul>
+      <app.Pasos />
       <Sheet open={edit} onClose={() => setEdit(false)} title="Editar perfil">
         <Field label="Nombre"><input className="input" maxLength={80} value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} /></Field>
         <Field label="WhatsApp"><input className="input" type="tel" inputMode="numeric" maxLength={10} value={f.telefono} onChange={(e) => setF({ ...f, telefono: onlyDigits(e.target.value) })} /></Field>
