@@ -5,6 +5,7 @@ import { CONDITIONS, money } from '../lib/db.js';
 import { Chips, ConditionBadge, Img, Sheet, LogoMark } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { useAdmin } from './data.jsx';
+import { FORMATOS, etiquetasPdf, guardarArchivo, stickerPng } from './etiquetasPdf.js';
 
 /** Enlace público del producto en la tienda (lo que abre el QR) */
 export const urlProducto = (id) => {
@@ -13,17 +14,15 @@ export const urlProducto = (id) => {
 };
 const qrDataUrl = (texto, px = 480) => QRCode.toDataURL(texto, { errorCorrectionLevel: 'M', margin: 1, width: px, color: { dark: '#1E2A5A', light: '#FFFFFF' } });
 
-const TAMANOS = [
-  { value: 'tarjeta', label: 'Tarjeta (6 por hoja)' },
-  { value: 'grande', label: 'Grande (1 por hoja)' },
-];
+const TAMANOS = Object.entries(FORMATOS).map(([value, f]) => ({ value, label: f.label }));
+const slug = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
 /** Etiqueta para vender en persona: foto, nombre, estado, precio y QR a la tienda */
 function Etiqueta({ p, qr, tam }) {
   return (
     <div className={`etq etq-${tam}`}>
       <div className="etq-top"><LogoMark size={tam === 'grande' ? 44 : 26} /><b className="etq-marca">Fri <em>&amp;</em> Gabo</b></div>
-      <div className="etq-foto"><Img src={p.imagenes[0]} alt={p.nombre} /></div>
+      {tam !== 'mini' && <div className="etq-foto"><Img src={p.miniatura || p.imagenes[0]} alt={p.nombre} /></div>}
       <div className="etq-info">
         <span className="etq-nombre">{p.nombre}</span>
         <span className={`etq-cond etq-${p.condicion}`}>{CONDITIONS[p.condicion]?.label}</span>
@@ -39,7 +38,8 @@ function Etiqueta({ p, qr, tam }) {
 
 export function EtiquetasSheet({ productos, onClose }) {
   const { notify } = useAdmin();
-  const [tam, setTam] = useState(productos.length === 1 ? 'grande' : 'tarjeta');
+  const [tam, setTam] = useState('tarjeta');
+  const [progreso, setProgreso] = useState(null);
   const [qrs, setQrs] = useState({});
   const [imprimiendo, setImprimiendo] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -111,10 +111,30 @@ export function EtiquetasSheet({ productos, onClose }) {
     } catch { notify('No se pudo generar la imagen. Revisa tu conexión e intenta de nuevo.'); }
     setBusy(false);
   };
+  const qrDe = async (p) => qrDataUrl(urlProducto(p.id), 300); // QR ligero para PDF/sticker
+  const descargarPdf = async () => {
+    setProgreso(0);
+    try {
+      const blob = await etiquetasPdf(productos, tam, qrDe, setProgreso);
+      const nombre = uno ? `etiqueta-${slug(uno.nombre)}.pdf` : `etiquetas-fri-gabo-${productos.length}.pdf`;
+      const r = await guardarArchivo(blob, nombre, 'application/pdf');
+      if (r === 'descargado') notify('PDF descargado: ábrelo e imprímelo');
+    } catch { notify('No se pudo crear el PDF. Revisa tu conexión e intenta de nuevo.'); }
+    setProgreso(null);
+  };
+  const descargarSticker = async () => {
+    setBusy(true);
+    try {
+      const blob = await stickerPng(uno, await qrDe(uno));
+      const r = await guardarArchivo(blob, `sticker-${slug(uno.nombre)}.png`, 'image/png');
+      if (r === 'descargado') notify('Sticker descargado');
+    } catch { notify('No se pudo crear el sticker.'); }
+    setBusy(false);
+  };
   const copiarEnlace = async () => { try { await navigator.clipboard.writeText(urlProducto(uno.id)); notify('Enlace copiado'); } catch { notify('No se pudo copiar'); } };
 
   const hojas = useMemo(() => {
-    const porHoja = tam === 'grande' ? 1 : 6;
+    const porHoja = FORMATOS[tam].cols * FORMATOS[tam].rows;
     const out = []; for (let i = 0; i < productos.length; i += porHoja) out.push(productos.slice(i, i + porHoja));
     return out;
   }, [productos, tam]);
@@ -123,16 +143,26 @@ export function EtiquetasSheet({ productos, onClose }) {
     <>
       <Sheet open onClose={onClose} title={uno ? 'Etiqueta con QR' : `Etiquetas con QR (${productos.length})`} wide>
         <p className="hint">El QR abre este producto en tu tienda con todas sus fotos y precio. Pégala en el artículo o en tu puesto para vender en persona.</p>
-        {!uno && <Chips label="Tamaño" value={tam} onChange={setTam} options={TAMANOS} />}
-        <div className={`etq-preview ${uno ? 'uno' : ''}`}>
-          {(uno ? [uno] : productos.slice(0, 6)).map((p) => <Etiqueta key={p.id} p={p} qr={qrs[p.id]} tam={uno ? 'grande' : tam} />)}
+        <label className="lbl">Tamaño de la etiqueta</label>
+        <Chips wrap label="Tamaño" value={tam} onChange={setTam} options={TAMANOS} />
+        <div className={`etq-preview ${uno ? 'uno' : ''} prev-${tam}`}>
+          {(uno ? [uno] : productos.slice(0, 6)).map((p) => <Etiqueta key={p.id} p={p} qr={qrs[p.id]} tam={tam} />)}
         </div>
         {!uno && productos.length > 6 && <p className="muted small center">… y {productos.length - 6} más en la impresión ({hojas.length} hoja{hojas.length === 1 ? '' : 's'}).</p>}
         {uno && <p className="small center etq-url"><span className="muted">Enlace:</span> {urlProducto(uno.id)} <button className="link inline" onClick={copiarEnlace}>Copiar</button></p>}
         <div className="sheet-actions etq-actions">
-          {uno && <button className="btn ghost" disabled={!listos || busy} onClick={descargar}><I.Arrow size={18} /> {busy ? 'Generando…' : navigator.share ? 'Compartir imagen' : 'Descargar imagen'}</button>}
-          <button className="btn" disabled={!listos} onClick={() => setImprimiendo(true)}><I.Receipt size={18} /> Imprimir{!uno ? ` ${productos.length}` : ''}</button>
+          <button className="btn" disabled={!listos || progreso != null} onClick={descargarPdf}>
+            <I.Download size={18} /> {progreso != null ? `Creando PDF… ${progreso}/${productos.length}` : `Descargar PDF para imprimir${!uno ? ` (${productos.length})` : ''}`}
+          </button>
+          <button className="btn ghost" disabled={!listos} onClick={() => setImprimiendo(true)}><I.Receipt size={18} /> Imprimir aquí</button>
         </div>
+        {uno && (
+          <div className="etq-actions etq-extra">
+            <button className="btn ghost sm" disabled={!listos || busy} onClick={descargarSticker}>Sticker en imagen (PNG, 300 dpi)</button>
+            <button className="btn ghost sm" disabled={!listos || busy} onClick={descargar}>{busy ? 'Generando…' : 'Imagen para redes / WhatsApp'}</button>
+          </div>
+        )}
+        <p className="hint center">El PDF es tamaño carta: imprímelo en papel adhesivo (o en papel normal y pégalo con cinta) y recorta por la línea punteada.</p>
       </Sheet>
       {imprimiendo && createPortal(
         <div id="print-root">
