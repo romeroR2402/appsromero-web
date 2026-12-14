@@ -11,7 +11,7 @@ const PERFIL = {
   // Frases que se escriben solas en la portada
   roles: ["Interfaces web claras", "Prototipos funcionales con IA", "Diseño listo para desarrollo", "Experiencia de usuario"],
   ubicacion: "Ciudad de México, México",
-  puesto: "Diseñador UX/UI en Multiapoyo – Casa de Empeño",
+  puesto: "Diseñador UX/UI en Ataskate",
   formacion: "Licenciado en Diseño Publicitario",
   escuela: "Instituto de Mercadotecnia y Publicidad · 2008 – 2011",
   cursos: [
@@ -64,9 +64,9 @@ const SERVICIOS = [
 const EXPERIENCIA = [
   {
     cargo: "Diseñador UX/UI",
-    empresa: "Multiapoyo",
-    sigla: "MA", colores: ["#7c3aed", "#2563eb"], logo: "",
-    detalle: "Casa de Empeño",
+    empresa: "Ataskate",
+    sigla: "AK", colores: ["#7c3aed", "#2563eb"], logo: "assets/logos/ataskate.webp",
+    detalle: "Software para casas de empeño",
     periodo: "Jul 2022 — Actualidad",
     modalidad: "Jornada completa · Híbrido · México",
     descripcion: "Diseño de interfaces y lógica de sistema.",

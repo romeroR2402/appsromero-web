@@ -233,7 +233,7 @@ a.chip:hover { border-color: var(--violet); background: rgba(139, 92, 246, .12);
 .tl-card:hover { transform: translateX(6px); }
 .tl-top { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; margin-bottom: 1rem; }
 .tl-logo { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; overflow: hidden; }
-.tl-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 6px; }
+.tl-logo img { width: 100%; height: 100%; object-fit: cover; }
 .tl-logo .marca { display: block; }
 .tl-top h3 { font-family: var(--font-display); font-size: 1.25rem; }
 .tl-company { color: #c4b5fd; font-size: .95rem; }
