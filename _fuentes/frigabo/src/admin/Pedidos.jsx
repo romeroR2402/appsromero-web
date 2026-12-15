@@ -179,7 +179,7 @@ function PedidoDetalle({ o, onClose, go }) {
           )}
           {!cerrado && !paq && (
             <section className="box">
-              <div className="box-head"><I.Lock size={18} /><b>{o.entrega_tipo === 'lugar' ? `Entregar en ${o.entrega_lugar}` : 'Entregar en el metro'}</b></div>
+              <div className="box-head"><I.Lock size={18} /><b>{o.entrega_lugar ? `Entregar en ${o.entrega_lugar}` : 'Entregar en el metro'}</b></div>
               <p className="small muted">Pide al cliente su código de 4 dígitos.{o.pago === 'efectivo' && ' Cobra en efectivo antes de entregar.'}</p>
               <input className="input center mono" inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="Código de entrega" />
               {code.length === 4 && <p className={codeOk ? 'ok-text' : 'err'}>{codeOk ? '✓ Código correcto' : '✗ No coincide. No entregues.'}</p>}

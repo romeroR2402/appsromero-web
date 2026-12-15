@@ -103,16 +103,22 @@ function nextDays(n) {
   while (out.length < n) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) out.push(d.toLocaleDateString('en-CA')); }
   return out;
 }
+/** Días de entrega de una opción: si tiene días propios (ej. sólo sábados), los próximos 14 días que coincidan. */
+function diasDeZona(z) {
+  if (!z?.dias?.length) return nextDays(6);
+  const out = []; const d = new Date(); d.setHours(12, 0, 0, 0);
+  for (let i = 1; i <= 14; i++) { d.setDate(d.getDate() + 1); if (z.dias.includes(d.getDay())) out.push(d.toLocaleDateString('en-CA')); }
+  return out;
+}
 
 export const costoTexto = (z) => (z.tipo === 'paqueteria' ? 'Guía a tu cargo' : Number(z.costo) > 0 ? money(z.costo) : 'Gratis');
 const DIR0 = { calle: '', colonia: '', cp: '', ciudad: '', estado: '', referencias: '' };
 
 export function Checkout({ go, back }) {
   const { cart, cartTotal, clearCart, ajustes, perfil, user, loadProducts, loadPerfil } = useStore();
-  const days = nextDays(6);
   const transferOk = ajustes && isValidClabe(ajustes.clabe);
   const zonas = (ajustes?.entregas || []).filter((z) => z.activo !== false);
-  const [form, setForm] = useState({ nombre: '', telefono: '', dia: days[0], horario: '', pago: 'transferencia', nota: '', ok: false, zona: '', lugar: '', dir: DIR0 });
+  const [form, setForm] = useState({ nombre: '', telefono: '', dia: '', horario: '', pago: 'transferencia', nota: '', ok: false, zona: '', lugar: '', dir: DIR0 });
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const [serverErr, setServerErr] = useState('');
@@ -127,6 +133,10 @@ export function Checkout({ go, back }) {
 
   const zona = zonas.find((z) => z.id === form.zona) || zonas[0];
   const paq = zona?.tipo === 'paqueteria';
+  const days = diasDeZona(zona);
+  const horarios = zona?.horarios?.length ? zona.horarios : ajustes.horarios;
+  const dia = days.includes(form.dia) ? form.dia : days[0];
+  const horario = horarios.includes(form.horario) ? form.horario : horarios[0];
   const envio = zona && !paq ? Number(zona.costo) || 0 : 0;
   const total = cartTotal + envio;
   const pago = paq ? 'transferencia' : form.pago;
@@ -150,7 +160,7 @@ export function Checkout({ go, back }) {
     // El servidor recalcula precios y costo de envío, valida stock y genera folio + código de entrega.
     const { data, error } = await sb.rpc('fg_crear_pedido', {
       p_items: cart.map((x) => ({ id: x.id, qty: x.qty, color: x.color || '', talla: x.talla || '' })),
-      p_dia: paq ? null : form.dia, p_horario: paq ? null : form.horario, p_pago: pago,
+      p_dia: paq ? null : dia, p_horario: paq ? null : horario, p_pago: pago,
       p_nombre: cleanText(form.nombre, 80), p_telefono: onlyDigits(form.telefono), p_nota: cleanText(form.nota, 200),
       p_entrega: {
         id: zona.id,
@@ -182,8 +192,8 @@ export function Checkout({ go, back }) {
 
       {zona?.tipo === 'punto' && (
         <section className="box">
-          <div className="box-head"><I.Pin size={18} /><b>{ajustes.punto}</b></div>
-          <p className="muted small">{ajustes.punto_detalle}</p>
+          <div className="box-head"><I.Pin size={18} /><b>{zona.punto || ajustes.punto}</b></div>
+          <p className="muted small">{zona.punto ? zona.detalle : ajustes.punto_detalle}</p>
         </section>
       )}
       {zona?.tipo === 'lugar' && (
@@ -214,11 +224,11 @@ export function Checkout({ go, back }) {
       {!paq && (<>
         <label className="lbl">Día</label>
         <div className="chips" role="radiogroup" aria-label="Día">
-          {days.map((x) => <button key={x} role="radio" aria-checked={form.dia === x} className={`chip ${form.dia === x ? 'on' : ''}`} onClick={() => set('dia')(x)}>{fmtDay(x)}</button>)}
+          {days.map((x) => <button key={x} role="radio" aria-checked={dia === x} className={`chip ${dia === x ? 'on' : ''}`} onClick={() => set('dia')(x)}>{fmtDay(x)}</button>)}
         </div>
         <label className="lbl">Horario</label>
         <div className="chips" role="radiogroup" aria-label="Horario">
-          {ajustes.horarios.map((x) => <button key={x} role="radio" aria-checked={form.horario === x} className={`chip ${form.horario === x ? 'on' : ''}`} onClick={() => set('horario')(x)}>{x}</button>)}
+          {horarios.map((x) => <button key={x} role="radio" aria-checked={horario === x} className={`chip ${horario === x ? 'on' : ''}`} onClick={() => set('horario')(x)}>{x}</button>)}
         </div>
       </>)}
 
@@ -298,7 +308,7 @@ function AdminBar({ p }) {
           ) : (<>
             <button className="btn sm" onClick={abrir}>Editar precio y stock</button>
             {p.stock > 0 && <a className="btn sm sold" href={`./admin.html#productos/${p.id}/vender`} target="_blank" rel="noopener">Marcar vendido</a>}
-            <a className="btn ghost sm" href={`./admin.html#productos/${p.id}/qr`} target="_blank" rel="noopener">Etiqueta QR</a>
+            {p.stock > 0 && <a className="btn ghost sm" href={`./admin.html#productos/${p.id}/qr`} target="_blank" rel="noopener">Etiqueta QR</a>}
             <a className="btn ghost sm" href={`./admin.html#productos/${p.id}`} target="_blank" rel="noopener">Editar todo</a>
           </>)}
         </div>

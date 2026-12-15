@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { makeClient } from '../lib/db.js';
+import { makeClient, fueraDeTienda } from '../lib/db.js';
 import { readJSON, writeJSON } from '../security.js';
 
 export const sb = makeClient('fg-cliente');
@@ -40,7 +40,7 @@ export function StoreProvider({ children }) {
       sb.from('fg_ajustes').select('*').eq('id', 1).single(),
     ]);
     if (p.error) { if (!readJSON('fg_cache_catalogo', []).length) setLoadError('No pudimos cargar los productos. Revisa tu conexión.'); }
-    else { setProducts(p.data); setLoadError(''); writeJSON('fg_cache_catalogo', p.data); }
+    else { const vis = p.data.filter((x) => !fueraDeTienda(x)); setProducts(vis); setLoadError(''); writeJSON('fg_cache_catalogo', vis); }
     if (!a.error) { setAjustes(a.data); writeJSON('fg_cache_ajustes', a.data); }
     setLoading(false);
   }, []);

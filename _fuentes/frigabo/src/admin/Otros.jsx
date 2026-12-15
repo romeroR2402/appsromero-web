@@ -89,7 +89,7 @@ export function Casos() {
 
 export function Ajustes() {
   const { ajustes, setAjustes, notify } = useAdmin();
-  const [f, setF] = useState({ ...ajustes, horarios: ajustes.horarios.join('\n'), entregas: (ajustes.entregas || []).map((z) => ({ ...z, costo: z.costo == null ? '' : String(z.costo), sugerencias: (z.sugerencias || []).join('\n') })) });
+  const [f, setF] = useState({ ...ajustes, horarios: ajustes.horarios.join('\n'), entregas: (ajustes.entregas || []).map((z) => ({ ...z, costo: z.costo == null ? '' : String(z.costo), sugerencias: (z.sugerencias || []).join('\n'), dias: z.dias || [], horas: (z.horarios || []).join('\n'), punto: z.punto || '', detalle: z.detalle || '' })) });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -111,6 +111,9 @@ export function Ajustes() {
       usados.add(id);
       return { id, tipo: z.tipo, nombre, descripcion: cleanText(z.descripcion, 160), activo: z.activo !== false,
         costo: z.tipo === 'paqueteria' ? null : Math.round(Math.max(0, Number(z.costo) || 0) * 100) / 100,
+        ...(z.tipo !== 'paqueteria' && z.dias?.length && [...new Set(z.dias)].sort().join() !== '1,2,3,4,5,6' ? { dias: [...new Set(z.dias)].filter((d) => d >= 0 && d <= 6).sort() } : {}),
+        ...(z.tipo !== 'paqueteria' && z.horas?.trim() ? { horarios: z.horas.split('\n').map((h) => cleanText(h, 30)).filter(Boolean).slice(0, 12) } : {}),
+        ...(z.tipo === 'punto' && cleanText(z.punto, 80) ? { punto: cleanText(z.punto, 80), detalle: cleanText(z.detalle, 160) } : {}),
         ...(z.tipo === 'lugar' ? { pregunta: cleanText(z.pregunta, 80) || '¿Dónde te lo entregamos?', sugerencias: z.sugerencias.split('\n').map((x) => cleanText(x, 60)).filter(Boolean).slice(0, 60) } : {}) };
     });
     if (entregas.some((z) => z.nombre.length < 3)) return setErr('Cada opción de entrega necesita un nombre.');
@@ -252,6 +255,8 @@ export function Privacidad() {
   );
 }
 
+const DIAS_SEMANA = [[1, 'Lun'], [2, 'Mar'], [3, 'Mié'], [4, 'Jue'], [5, 'Vie'], [6, 'Sáb'], [0, 'Dom']];
+
 const TIPOS_ENTREGA = [
   { value: 'punto', label: 'Punto fijo' },
   { value: 'lugar', label: 'El cliente elige el lugar' },
@@ -289,6 +294,25 @@ function EntregasEditor({ value, onChange }) {
             <label className="lbl">Tipo</label>
             <Chips wrap label="Tipo" value={z.tipo} onChange={(v) => upd(i, 'tipo', v)} options={TIPOS_ENTREGA} />
             <Field label="Descripción para el cliente"><input className="input" maxLength={160} value={z.descripcion} onChange={(e) => upd(i, 'descripcion', e.target.value)} /></Field>
+            {z.tipo !== 'paqueteria' && (<>
+              <label className="lbl">Días de entrega</label>
+              <div className="chips wrap" role="group" aria-label="Días de entrega">
+                {DIAS_SEMANA.map(([d, t]) => {
+                  const on = z.dias?.length ? z.dias.includes(d) : d !== 0;
+                  return <button key={d} type="button" aria-pressed={on} className={`chip ${on ? 'on' : ''}`}
+                    onClick={() => { const base = z.dias?.length ? z.dias : [1, 2, 3, 4, 5, 6]; const n = on ? base.filter((x) => x !== d) : [...base, d]; if (n.length) upd(i, 'dias', n); }}>{t}</button>;
+                })}
+              </div>
+              <Field label="Horarios propios (uno por línea, opcional)" hint="Vacío = usa los horarios generales de abajo.">
+                <textarea className="input" rows={3} value={z.horas || ''} onChange={(e) => upd(i, 'horas', e.target.value)} placeholder={'Ej.\n11:00 – 12:00\n12:00 – 13:00'} />
+              </Field>
+            </>)}
+            {z.tipo === 'punto' && i > 0 && (
+              <div className="row2">
+                <Field label="Punto de entrega"><input className="input" maxLength={80} value={z.punto || ''} onChange={(e) => upd(i, 'punto', e.target.value)} placeholder="Ej. Metro Chabacano (Línea 9)" /></Field>
+                <Field label="Detalle del punto"><input className="input" maxLength={160} value={z.detalle || ''} onChange={(e) => upd(i, 'detalle', e.target.value)} placeholder="Ej. Junto a los torniquetes" /></Field>
+              </div>
+            )}
             {z.tipo === 'lugar' && (
               <div className="row2">
                 <Field label="Pregunta al cliente"><input className="input" maxLength={80} value={z.pregunta || ''} onChange={(e) => upd(i, 'pregunta', e.target.value)} /></Field>

@@ -318,7 +318,7 @@ export function PedidoScreen({ folio, go }) {
           <div className="box-head"><I.Pin size={18} /><b>Entrega · {o.entrega_nombre || 'Metro Iztacalco'}</b></div>
           {o.entrega_tipo === 'lugar'
             ? <p><b>{o.entrega_lugar}</b><br /><span className="muted small">Te confirmamos el punto exacto dentro de la estación por WhatsApp.</span></p>
-            : <p><b>{ajustes.punto}</b><br /><span className="muted small">{ajustes.punto_detalle}</span></p>}
+            : <p><b>{o.entrega_lugar || ajustes.punto}</b><br /><span className="muted small">{(ajustes.entregas || []).find((z) => z.id === o.entrega_id)?.detalle || (o.entrega_lugar && o.entrega_lugar !== ajustes.punto ? '' : ajustes.punto_detalle)}</span></p>}
           <div className="pickup"><small>Código de entrega · díselo al vendedor</small><b className="mono">{o.codigo_entrega}</b></div>
         </section>
       )}

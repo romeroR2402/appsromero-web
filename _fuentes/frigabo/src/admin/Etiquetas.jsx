@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
-import { CONDITIONS, money } from '../lib/db.js';
+import { CONDITIONS, fmtDay, money, seQuitaEl } from '../lib/db.js';
 import { Chips, ConditionBadge, Img, Sheet, LogoMark } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { useAdmin } from './data.jsx';
@@ -237,7 +237,8 @@ export function QrDetalle({ p, onMas, enCola, onCola }) {
   const { notify } = useAdmin();
   const [qr, setQr] = useState(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { qrDataUrl(urlProducto(p.id), 300).then(setQr); }, [p.id]);
+  const sinPiezas = p.stock === 0;
+  useEffect(() => { if (!sinPiezas) qrDataUrl(urlProducto(p.id), 300).then(setQr); }, [p.id, sinPiezas]);
   const bajar = async () => {
     setBusy(true);
     try {
@@ -247,6 +248,20 @@ export function QrDetalle({ p, onMas, enCola, onCola }) {
     } catch { notify('No se pudo crear la etiqueta.'); }
     setBusy(false);
   };
+  if (sinPiezas) {
+    const q = seQuitaEl(p);
+    return (
+      <div className="qr-detalle qr-bloqueado">
+        <span className="qr-candado" aria-hidden="true"><I.Lock size={22} /></span>
+        <div className="grow">
+          <b>{p.vendidos > 0 ? 'Vendido' : 'Agotado'}: sin etiqueta QR</b>
+          <small>{p.vendidos > 0
+            ? (q && q > new Date() ? `Se ve en la tienda como “Vendido” hasta el ${fmtDay(q.toLocaleDateString('en-CA'))}; después desaparece (el registro se queda aquí).` : 'Ya no aparece en la tienda; el registro se queda aquí.')
+            : 'Si vuelves a tener piezas, sube el stock y podrás imprimir su etiqueta otra vez.'}</small>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="qr-detalle">
       {qr ? <img src={qr} alt="QR del producto" /> : <span className="etq-qr-cargando" />}

@@ -303,3 +303,5 @@ body { background: var(--surface-2); }
 .login-install small { color: var(--ink-2); }
 .pedidos-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; margin: 4px 0 10px; }
 .pedidos-bar small { color: var(--ink-2); }
+.qr-bloqueado { background: var(--surface-2); }
+.qr-candado { width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-3); color: var(--ink-2); flex: none; }

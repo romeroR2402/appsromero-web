@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORIES, CONDITIONS, errMsg, fmtDateTime, money } from '../lib/db.js';
+import { CATEGORIES, CONDITIONS, errMsg, fmtDateTime, fmtDay, money, seQuitaEl } from '../lib/db.js';
 import { cleanText, prepareImage, readJSON, writeJSON } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
@@ -24,7 +24,13 @@ export function Productos({ param, go }) {
   const [verCola, setVerCola] = useState(false);
   const setCola = (fn) => setColaState((c) => { const n = typeof fn === 'function' ? fn(c) : fn; writeJSON('fg_cola_etiquetas', n); return n; });
   const toggleCola = (id) => setCola((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
-  const enCola = products.filter((p) => cola.includes(p.id));
+  // Lo vendido o agotado no lleva etiqueta: sale solo de la hoja por imprimir
+  const enCola = products.filter((p) => cola.includes(p.id) && p.stock > 0);
+  useEffect(() => {
+    if (!products.length) return;
+    const sin = cola.filter((id) => products.find((p) => p.id === id)?.stock === 0);
+    if (sin.length) setCola((c) => c.filter((id) => !sin.includes(id)));
+  }, [products]);
   const [busy, setBusy] = useState(false);
   // Abrir un producto directo desde un enlace (#productos/<id>), por ejemplo desde un pedido o desde la tienda
   const setEdit = (v) => { setEditState(v); if (!v && param) go('productos'); };
@@ -33,7 +39,8 @@ export function Productos({ param, go }) {
     if (param === 'nuevo') { setEditState({ ...EMPTY }); return; }
     const [pid, accion] = param.split('/');
     const p = products.find((x) => x.id === pid);
-    if (p && accion === 'qr') { setEtiquetas([p]); go('productos'); return; }
+    if (p && accion === 'qr' && p.stock > 0) { setEtiquetas([p]); go('productos'); return; }
+    if (p && accion === 'qr') notify(`“${p.nombre}” ya está ${p.vendidos > 0 ? 'vendido' : 'agotado'}: no se imprime etiqueta.`);
     if (p) setEditState({ ...toForm(p), _vender: accion === 'vender' && p.stock > 0 });
   }, [param, products]);
   const list = useMemo(() => {
@@ -70,6 +77,9 @@ export function Productos({ param, go }) {
   const bloqueados = elegidos.filter((p) => enCurso.has(p.id) || esUnicoVendido(p));
   const borrables = elegidos.filter((p) => !enCurso.has(p.id) && !esUnicoVendido(p));
   const abrir = (p) => (selMode ? toggle(p.id) : setEdit(toForm(p)));
+  const imprimibles = elegidos.filter((p) => p.stock > 0);
+  const sinPiezas = elegidos.length - imprimibles.length;
+  const avisoOmitidos = () => sinPiezas && notify(`Se omitieron ${sinPiezas} vendido(s) o agotado(s): no llevan etiqueta.`);
 
   const ocultar = async () => {
     setBusy(true);
@@ -122,8 +132,8 @@ export function Productos({ param, go }) {
           </label>
           <b>{sel.size} seleccionado(s)</b>
           <div className="sel-actions">
-            <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setEtiquetas(elegidos)}>Etiquetas QR</button>
-            <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => { setCola((c) => [...new Set([...c, ...elegidos.map((p) => p.id)])]); notify(`${elegidos.length} agregada(s) a etiquetas por imprimir`); salirSel(); }}>+ Por imprimir</button>
+            <button className="btn ghost sm" disabled={!imprimibles.length || busy} onClick={() => { avisoOmitidos(); setEtiquetas(imprimibles); }} title={sinPiezas ? 'Los vendidos o agotados no llevan etiqueta' : undefined}>Etiquetas QR{sinPiezas ? ` (${imprimibles.length})` : ''}</button>
+            <button className="btn ghost sm" disabled={!imprimibles.length || busy} onClick={() => { setCola((c) => [...new Set([...c, ...imprimibles.map((p) => p.id)])]); notify(`${imprimibles.length} agregada(s) a etiquetas por imprimir${sinPiezas ? ` · ${sinPiezas} vendido(s)/agotado(s) omitidos` : ''}`); salirSel(); }}>+ Por imprimir</button>
             <button className="btn ghost sm" disabled={!sel.size || busy} onClick={() => setConfirmar('ocultar')}>Ocultar</button>
             <button className="btn sm danger-solid" disabled={!sel.size || busy} onClick={() => setConfirmar('eliminar')}><I.Trash size={16} /> Eliminar</button>
           </div>
@@ -389,7 +399,7 @@ export const esUnicoVendido = (p) => p.stock === 0 && p.vendidos === 1;
 function EtiquetaVenta({ p, v }) {
   if (p.stock > 0) return null;
   if (p.vendidos > 0 && v && v.estado !== 'entregado') return <span className="status warn">Apartado</span>;
-  if (p.vendidos > 0) return <span className="status sold">Vendido</span>;
+  if (p.vendidos > 0) { const q = seQuitaEl(p); return <span className="status sold" title={q ? (q < new Date() ? 'Ya no aparece en la tienda' : `Visible en la tienda hasta el ${fmtDay(q.toLocaleDateString('en-CA'))}`) : undefined}>{q && q < new Date() ? 'Vendido · fuera de tienda' : 'Vendido'}</span>; }
   return <span className="status bad">Agotado</span>;
 }
 
