@@ -127,7 +127,7 @@ function media(p) {
 
 let filtro = "Todos";
 function renderFiltros() {
-  const orden = ["Gobierno", "Privado", "Educación"];
+  const orden = ["Salud", "Fintech", "Fitness", "Educación", "Hotelería", "E-commerce", "Inteligencia artificial", "Herramientas internas", "Gobierno", "Privado"];
   const cats = ["Todos", ...[...new Set(PROYECTOS.map((p) => p.categoria))].sort((a, b) => (orden.indexOf(a) + 1 || 99) - (orden.indexOf(b) + 1 || 99))];
   $("#filters").innerHTML = cats
     .map((c) => `<button type="button" class="filter ${c === filtro ? "is-active" : ""}" aria-pressed="${c === filtro}" data-f="${esc(c)}">${esc(c)}</button>`)

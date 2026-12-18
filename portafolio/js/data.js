@@ -40,7 +40,7 @@ const PERFIL = {
   correo: "j.carlos8730@gmail.com",     // también recibe los mensajes del formulario
   whatsapp: "525660253036",              // solo números con lada
   whatsappTexto: "+52 56 6025 3036",     // como se muestra
-  linkedin: "https://www.linkedin.com/in/juan-carlos-romero-1b2497358/",
+  linkedin: "https://www.linkedin.com/in/juan-carlos-romero/",
 
   stats: [
     { valor: 15, sufijo: "+", etiqueta: "Años en diseño (desde 2010)" },
@@ -69,7 +69,7 @@ const EXPERIENCIA = [
     detalle: "Software para casas de empeño",
     periodo: "Jul 2022 — Actualidad",
     modalidad: "Jornada completa · Híbrido · México",
-    descripcion: "Diseño de interfaces y lógica de sistema.",
+    descripcion: "Diseño de interfaces y lógica de sistema: sistema interno de empeño, punto de venta de sucursales, web/app para clientes, pagos y QR, y herramientas internas. Prototipos con IA y trabajo directo con desarrolladores.",
     herramientas: ["Figma", "Adobe XD", "Photoshop", "Illustrator", "Claude Code"],
   },
   {
@@ -122,6 +122,96 @@ const EXPERIENCIA = [
    alt:    descripción de la imagen para lectores de pantalla.
    enlace: sitio o caso de estudio (opcional).                                   */
 const PROYECTOS = [
+  /* ---- Proyectos UX/UI recientes (Figma, 2024 – 2026) ---- */
+  {
+    titulo: "Doctor · Plataforma y chatbot para consultorios",
+    anio: "2024 – 2026",
+    logo: "", sigla: "DR",
+    via: "",
+    categoria: "Salud",
+    descripcion: "Diseño UX/UI de una plataforma para doctores y de un chatbot con IA que atiende a los pacientes, con su propio design system.",
+    etiquetas: ["UX/UI", "Design system", "Chatbot con IA", "Figma"],
+    colores: ["#06b6d4", "#8b5cf6"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "VIVO · Plataforma fitness web y app",
+    anio: "2024",
+    logo: "", sigla: "VIVO",
+    via: "",
+    categoria: "Fitness",
+    descripcion: "Web y app para un centro deportivo con flujos para socios, entrenadores y administradores: login y registro, alta de socios, home de usuario, panel del entrenador y programa de referidos (Parque Vivo). Incluye el Design System VIVO.",
+    etiquetas: ["UX/UI", "App y web", "Design system", "Prototipado", "Figma"],
+    colores: ["#7c3aed", "#22d3ee"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Cashepay y QR Inteligente",
+    anio: "2025",
+    logo: "", sigla: "CP",
+    via: "",
+    categoria: "Fintech",
+    descripcion: "Diseño de productos de pagos digitales y de un sistema de códigos QR inteligentes, con flujos cortos y pantallas claras de confirmación.",
+    etiquetas: ["UX/UI", "Pagos", "QR", "Figma"],
+    colores: ["#2563eb", "#7c3aed"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Herramientas internas con IA",
+    anio: "2025 – 2026",
+    logo: "", sigla: "IA",
+    via: "",
+    categoria: "Herramientas internas",
+    descripcion: "Diseño de un sistema de tickets, asignación de proyectos, gestión de tareas con IA y etiquetado de inventario de TI (Box IT Labels).",
+    etiquetas: ["Product design", "Dashboards", "IA", "Figma"],
+    colores: ["#4f46e5", "#a855f7"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Chatbot con IA para negocios",
+    anio: "2025",
+    logo: "", sigla: "BOT",
+    via: "",
+    categoria: "Inteligencia artificial",
+    descripcion: "Diseño de un chatbot con IA para atender clientes: flujos de conversación, respuestas guiadas y pantallas de configuración.",
+    etiquetas: ["Diseño conversacional", "UX/UI", "IA", "Figma"],
+    colores: ["#22d3ee", "#7c3aed"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Einventiva · Plataforma educativa",
+    anio: "2025",
+    logo: "", sigla: "EI",
+    via: "",
+    categoria: "Educación",
+    descripcion: "Diseño web de una plataforma educativa y de su versión para escuelas (School Einventiva), con mensajes distintos para alumnos e instituciones.",
+    etiquetas: ["UX/UI", "Diseño web", "Educación en línea", "Figma"],
+    colores: ["#a855f7", "#ec4899"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "Casa Mazatlán",
+    anio: "2024",
+    logo: "", sigla: "CM",
+    via: "",
+    categoria: "Hotelería",
+    descripcion: "Sitio web y design system para una propiedad vacacional en Mazatlán, pensado para llevar al visitante a reservar o contactar.",
+    etiquetas: ["UX/UI", "Diseño web", "Design system", "Figma"],
+    colores: ["#f59e0b", "#ec4899"],
+    imagen: "", alt: "", enlace: "",
+  },
+  {
+    titulo: "E-commerce mobile y propuestas web",
+    anio: "2024",
+    logo: "", sigla: "EC",
+    via: "",
+    categoria: "E-commerce",
+    descripcion: "Landing de e-commerce mobile-first y propuestas web para marcas como Caffeine Project, Farja y Poliwin.",
+    etiquetas: ["Mobile-first", "Landing page", "UI", "Figma"],
+    colores: ["#9333ea", "#06b6d4"],
+    imagen: "", alt: "", enlace: "",
+  },
+  /* ---- Proyectos anteriores ---- */
   {
     titulo: "PRS · Plataforma SICOSEL",
     anio: "2021 – 2022",
