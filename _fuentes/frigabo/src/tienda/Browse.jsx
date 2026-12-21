@@ -56,6 +56,25 @@ function LoadState() {
   return null;
 }
 
+function Personalizados({ products, go }) {
+  const items = products.filter((p) => p.categoria === 'Personalizados' && p.stock > 0);
+  if (!items.length) return null;
+  return (
+    <section className="perso" aria-label="Tazas y playeras personalizadas">
+      <div className="section-head"><h2>Personalizados</h2><button className="link" onClick={() => go(`/c/${encodeURIComponent('Personalizados')}`)}>Ver todo</button></div>
+      <p className="muted small perso-sub">Tazas y playeras con tu nombre, foto o frase. Te mandamos una prueba antes de imprimir.</p>
+      <div className="perso-cards">
+        {items.slice(0, 4).map((p) => (
+          <button key={p.id} className="perso-card" onClick={() => go(`/p/${p.id}`)}>
+            <Img src={p.miniatura || p.imagenes[0]} alt="" />
+            <span><b>{p.nombre}</b><small>Desde {money(p.precio)}</small></span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export function Home({ go }) {
   const { products, loading, loadError, ajustes, user } = useStore();
   const [cond, setCond] = useState('all');
@@ -95,6 +114,10 @@ export function Home({ go }) {
             <button key={k} className={`cond-card cond-${k}`} onClick={() => go(`/condicion/${k}`)}><b>{c.label}</b><small>{c.hint}</small></button>
           ))}
         </section>
+
+        <div className="apartalo-banner"><I.Clock size={22} /><div><b>Apártalo con el 50%</b><small>Transfiere la mitad del precio y paga el resto al recibir tu artículo.</small></div></div>
+
+        <Personalizados products={products} go={go} />
 
         <div className="section-head"><h2>Categorías</h2></div>
         <div className="cats">{CATEGORIES.map((c) => <button key={c} className="cat" onClick={() => go(`/c/${encodeURIComponent(c)}`)}>{c}</button>)}</div>

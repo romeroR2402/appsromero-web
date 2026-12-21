@@ -282,9 +282,11 @@ export function PedidoScreen({ folio, go }) {
     notify('Pedido cancelado'); load(); loadProducts();
   };
   const paq = o.entrega_tipo === 'paqueteria';
+  const ant = Number(o.anticipo) || 0; // apartado con 50%
+  const resta = ant ? Number(o.total) - ant : 0;
   const lugarEntrega = o.entrega_tipo === 'lugar' ? `${o.entrega_lugar} (${o.entrega_nombre})` : (o.entrega_lugar || ajustes.punto);
   const msg = [`Hola Fri & Gabo, hice el pedido *${o.folio}*`, ...o.items.map((i) => `• ${i.qty} × ${i.nombre} (${money(i.precio)})`),
-    ...(Number(o.envio) > 0 ? [`Envío: ${money(o.envio)}`] : []), `Total: ${money(o.total)}`,
+    ...(Number(o.envio) > 0 ? [`Envío: ${money(o.envio)}`] : []), `Total: ${money(o.total)}`, ...(ant ? [`Apartado: transfiero ${money(ant)} (50%) y pago ${money(resta)} al recibir`] : []),
     paq ? `Envío por paquetería a: ${o.entrega_lugar}. Quedo pendiente de la cotización de la guía.` : `Entrega: ${fmtDay(o.dia)} ${o.horario} en ${lugarEntrega}`,
     o.pago === 'transferencia' ? 'Adjunto mi comprobante de transferencia.' : 'Pagaré en efectivo al recibir.'].join('\n');
   const wa = ajustes.whatsapp ? `https://wa.me/52${ajustes.whatsapp}?text=${encodeURIComponent(msg)}` : null;
@@ -307,7 +309,8 @@ export function PedidoScreen({ folio, go }) {
           <CopyField label="CLABE" value={ajustes.clabe} display={formatClabe(ajustes.clabe)} />
           <CopyField label="Titular" value={ajustes.titular} />
           <CopyField label="Banco" value={ajustes.banco} />
-          <CopyField label="Monto exacto" value={Number(o.total).toFixed(2)} display={money(o.total)} />
+          {ant > 0 && <p className="note small">Apartado: transfiere sólo el <b>50%</b>. El resto ({money(resta)}) lo pagas al recibir.</p>}
+          <CopyField label={ant ? 'Monto para apartar (50%)' : 'Monto exacto'} value={(ant || Number(o.total)).toFixed(2)} display={money(ant || o.total)} />
           <CopyField label="Concepto (obligatorio)" value={o.folio} />
           {o.vence && <p className="muted small"><I.Clock size={14} /> Tu apartado vence el {fmtDateTime(o.vence)}</p>}
         </section>
@@ -342,7 +345,11 @@ export function PedidoScreen({ folio, go }) {
           <div className="sum-row sub"><span>Subtotal</span><span>{money(o.subtotal ?? o.total)}</span></div>
           <div className="sum-row"><span>Entrega · {o.entrega_nombre}</span><span>{paq ? 'Guía aparte' : Number(o.envio) > 0 ? money(o.envio) : 'Gratis'}</span></div>
         </>)}
-        <div className="sum-row total"><span>Total · {o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
+        <div className="sum-row total"><span>Total · {ant ? 'Apartado 50%' : o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
+        {ant > 0 && (<>
+          <div className="sum-row"><span>Anticipo por transferencia{o.estado !== 'pago_pendiente' && o.estado !== 'cancelado' ? ' · recibido' : ''}</span><span>{money(ant)}</span></div>
+          <div className="sum-row apartado-hoy"><span>Pagas al recibir</span><span>{money(resta)}</span></div>
+        </>)}
       </div>
 
       {casos.length > 0 && (<>

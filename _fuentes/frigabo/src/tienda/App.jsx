@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { registrarVisita } from './visitas.js';
 import { useStore } from './store.jsx';
 import { Home, ListScreen, SearchScreen } from './Browse.jsx';
 import { CartScreen, Checkout, ProductScreen } from './Buy.jsx';
@@ -17,7 +18,7 @@ const parse = () => {
 
 export default function App() {
   const [route, setRoute] = useState(parse);
-  const { toast, cartCount, esAdmin } = useStore();
+  const { toast, cartCount, esAdmin, adminListo } = useStore();
   useEffect(() => {
     const on = () => { setRoute(parse()); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);
@@ -26,6 +27,7 @@ export default function App() {
   const go = (to, { replace } = {}) => (replace ? location.replace('#' + to) : (location.hash = to));
   const back = () => (history.length > 1 ? history.back() : go('/'));
   const { path, query } = route;
+  useEffect(() => { if (adminListo) registrarVisita(path, esAdmin); }, [path, adminListo, esAdmin]);
   const seg = path.split('/').filter(Boolean);
   const next = query.next && query.next.startsWith('/') ? query.next : undefined; // sólo rutas internas
 

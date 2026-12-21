@@ -10,7 +10,7 @@ export const CONDITIONS = {
   usado: { label: 'Usado', hint: 'Funciona perfecto, con señales de uso.' },
   caja: { label: 'Caja dañada', hint: 'Producto nuevo; sólo el empaque tiene golpes.' },
 };
-export const CATEGORIES = ['Electrónica', 'Ropa', 'Zapatos', 'Bolsas', 'Relojes', 'Cocina', 'Juguetes', 'Hogar'];
+export const CATEGORIES = ['Electrónica', 'Ropa', 'Zapatos', 'Bolsas', 'Relojes', 'Cocina', 'Juguetes', 'Hogar', 'Personalizados'];
 
 export const ESTADOS = {
   pago_pendiente: { label: 'Esperando pago', tone: 'warn', paso: 0 },

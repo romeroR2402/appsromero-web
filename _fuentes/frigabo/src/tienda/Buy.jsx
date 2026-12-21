@@ -28,6 +28,12 @@ export function ProductScreen({ id, go, back }) {
         </div>
         <div className="meta"><ConditionBadge c={p.condicion} solid /> <span className="pill">{p.vendidos} vendidos</span> <I.Star size={14} /> {Number(p.calificacion).toFixed(1)}</div>
         <div className={`cond-explain cond-${p.condicion}`}><I.Box size={18} /><span><b>{CONDITIONS[p.condicion].label}:</b> {CONDITIONS[p.condicion].hint}</span></div>
+        {!soldOut && (
+          <div className="apartalo"><I.Clock size={18} /><span><b>Apártalo con el 50%:</b> transfiere {money(Math.ceil((p.precio * qty) / 2))} y paga el resto al recibir. Elige “Apártalo con el 50%” al pagar.</span></div>
+        )}
+        {p.categoria === 'Personalizados' && (
+          <div className="perso-nota"><I.Chat size={18} /><span><b>¿Cómo lo personalizo?</b> Al pagar escribe en la <b>nota</b> el nombre, frase o diseño que quieres, o mándanos tu foto por WhatsApp. Te enviamos una prueba antes de imprimir.</span></div>
+        )}
         <h2 className="lbl">Descripción</h2>
         <p className="desc">{p.descripcion}</p>
         {p.tallas.length > 0 && (<><h2 className="lbl">Talla</h2>
@@ -139,7 +145,10 @@ export function Checkout({ go, back }) {
   const horario = horarios.includes(form.horario) ? form.horario : horarios[0];
   const envio = zona && !paq ? Number(zona.costo) || 0 : 0;
   const total = cartTotal + envio;
-  const pago = paq ? 'transferencia' : form.pago;
+  const modo = paq ? 'transferencia' : form.pago; // transferencia | efectivo | apartado
+  const pago = modo === 'efectivo' ? 'efectivo' : 'transferencia';
+  const apartar = modo === 'apartado';
+  const anticipo = Math.ceil(total / 2);
   const d = form.dir;
   const errors = {
     nombre: cleanText(form.nombre, 80).length < 3 ? 'Escribe tu nombre (mín. 3 letras).' : '',
@@ -164,6 +173,7 @@ export function Checkout({ go, back }) {
       p_nombre: cleanText(form.nombre, 80), p_telefono: onlyDigits(form.telefono), p_nota: cleanText(form.nota, 200),
       p_entrega: {
         id: zona.id,
+        apartar,
         lugar: zona.tipo === 'lugar' ? cleanText(form.lugar, 120) : '',
         direccion: paq ? Object.fromEntries(Object.entries(d).map(([k, v]) => [k, cleanText(v, k === 'referencias' ? 200 : 120)])) : null,
       },
@@ -244,10 +254,13 @@ export function Checkout({ go, back }) {
       </Field>
       <label className="lbl">Forma de pago</label>
       <div className="pay-opts">
-        <button className={`pay ${pago === 'transferencia' ? 'on' : ''}`} disabled={!transferOk} onClick={() => set('pago')('transferencia')} aria-pressed={pago === 'transferencia'}>
-          <b>Transferencia SPEI</b><small>{transferOk ? `Apartas tu producto ${ajustes.horas_pago} h` : 'No disponible por ahora'}</small>
+        <button className={`pay ${modo === 'transferencia' ? 'on' : ''}`} disabled={!transferOk} onClick={() => set('pago')('transferencia')} aria-pressed={modo === 'transferencia'}>
+          <b>Transferencia SPEI</b><small>{transferOk ? `Pagas el total; tienes ${ajustes.horas_pago} h para transferir` : 'No disponible por ahora'}</small>
         </button>
-        <button className={`pay ${pago === 'efectivo' ? 'on' : ''}`} disabled={paq} onClick={() => set('pago')('efectivo')} aria-pressed={pago === 'efectivo'}>
+        <button className={`pay apartar ${modo === 'apartado' ? 'on' : ''}`} disabled={!transferOk || paq} onClick={() => set('pago')('apartado')} aria-pressed={modo === 'apartado'}>
+          <b>Apártalo con el 50%</b><small>{paq ? 'Sólo con entrega en persona' : transferOk ? `Transfieres ${money(anticipo)} y el resto al recibir` : 'No disponible por ahora'}</small>
+        </button>
+        <button className={`pay ${modo === 'efectivo' ? 'on' : ''}`} disabled={paq} onClick={() => set('pago')('efectivo')} aria-pressed={modo === 'efectivo'}>
           <b>Efectivo al recibir</b><small>{paq ? 'No disponible con paquetería' : 'Pagas al recibir, tras revisar'}</small>
         </button>
       </div>
@@ -267,10 +280,14 @@ export function Checkout({ go, back }) {
           <div className="sum-row"><span>Entrega · {zona?.nombre}</span><span>{paq ? 'A tu cargo' : envio ? money(envio) : 'Gratis'}</span></div>
           <div className="sum-row total"><span>Total</span><span>{money(total)}</span></div>
           {paq && <small className="muted">+ costo de la guía de paquetería, que pagas aparte.</small>}
+          {apartar && (<>
+            <div className="sum-row apartado-hoy"><span>Transfieres hoy para apartar (50%)</span><span>{money(anticipo)}</span></div>
+            <div className="sum-row"><span>Pagas al recibir</span><span>{money(total - anticipo)}</span></div>
+          </>)}
         </div>
         {serverErr && <p className="err-box" role="alert"><I.Alert size={16} /> {serverErr}</p>}
         <div className="buy-bar">
-          <div><small className="muted">Total{paq ? ' sin guía' : ''}</small><strong>{money(total)}</strong></div>
+          <div><small className="muted">{apartar ? `Apartas con · total ${money(total)}` : `Total${paq ? ' sin guía' : ''}`}</small><strong>{money(apartar ? anticipo : total)}</strong></div>
           <button className="btn" onClick={submit} disabled={sending}><I.Lock size={18} /> {sending ? 'Enviando…' : 'Confirmar pedido'}</button>
         </div>
         <p className="muted small side-note"><I.Shield size={14} /> Precio, envío y stock se confirman en el servidor al crear tu pedido.</p>

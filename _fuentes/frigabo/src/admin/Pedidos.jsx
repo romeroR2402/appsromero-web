@@ -29,7 +29,7 @@ export function pedidosCsv(lista) {
     return [o.folio, fecha(o.creado), ESTADOS[o.estado]?.label || o.estado, o.nombre, o.telefono, o.correo,
       ENTREGA[o.entrega_tipo] || 'Metro', o.entrega_tipo === 'paqueteria' || o.entrega_tipo === 'lugar' ? o.entrega_lugar : (o.entrega_nombre || 'Metro Iztacalco'),
       o.direccion?.referencias, o.entrega_tipo === 'paqueteria' ? '' : o.dia, o.entrega_tipo === 'paqueteria' ? '' : o.horario,
-      o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo',
+      o.anticipo ? `Apartado 50% (anticipo ${Number(o.anticipo)})` : o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo',
       items.map((i) => `${i.qty} x ${i.nombre}${i.talla ? ` (talla ${i.talla})` : ''}`).join(' | '),
       items.reduce((n, i) => n + Number(i.qty || 0), 0),
       Number(o.subtotal || 0), Number(o.envio || 0), Number(o.total || 0), o.guia, o.nota, o.nota_admin].map(celda).join(',');
@@ -82,7 +82,7 @@ export function Pedidos({ go }) {
                   <td><b className="mono">{x.folio}</b><small className="muted">{fmtDateTime(x.creado)}</small></td>
                   <td>{x.nombre}<small className="muted">{x.telefono}</small></td>
                   <td>{x.entrega_tipo === 'paqueteria' ? <>Paquetería<small className="muted">{x.guia ? `Guía ${x.guia}` : 'Sin guía'}</small></> : <>{fmtDay(x.dia)} · {x.horario}<small className="muted">{x.entrega_tipo === 'lugar' ? x.entrega_lugar : (x.entrega_nombre || 'Metro Iztacalco')}{Number(x.envio) > 0 ? ` · +${money(x.envio)}` : ''}</small></>}</td>
-                  <td>{x.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
+                  <td>{x.anticipo ? <>Apartado 50%<small className="muted">SPEI {money(x.anticipo)}</small></> : x.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
                   <td className="num"><b>{money(x.total)}</b></td>
                   <td><StatusPill s={x.estado} /></td>
                 </tr>
@@ -120,7 +120,7 @@ function PedidoDetalle({ o, onClose, go }) {
   const acciones = [];
   if (['pago_pendiente', 'por_confirmar'].includes(o.estado)) {
     acciones.push(o.pago === 'transferencia'
-      ? { label: 'Marcar pago verificado', run: () => setConfirm('pagado') }
+      ? { label: o.anticipo ? 'Marcar anticipo recibido' : 'Marcar pago verificado', run: () => setConfirm('pagado') }
       : { label: 'Confirmar pedido', run: () => update({ estado: 'pagado' }, 'Pedido confirmado') });
   }
   if (o.estado === 'pagado' && !paq) acciones.push({ label: 'Marcar listo para entregar', run: () => update({ estado: 'listo' }, 'Pedido listo') });
@@ -157,7 +157,11 @@ function PedidoDetalle({ o, onClose, go }) {
               <div className="sum-row sub"><span>Subtotal</span><span>{money(o.subtotal ?? o.total)}</span></div>
               <div className="sum-row"><span>Entrega · {o.entrega_nombre}</span><span>{paq ? 'Guía a cargo del cliente' : money(o.envio)}</span></div>
             </>)}
-            <div className="sum-row total"><span>Total · {o.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
+            <div className="sum-row total"><span>Total · {o.anticipo ? 'Apartado 50%' : o.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
+            {o.anticipo && (<>
+              <div className="sum-row"><span>Anticipo SPEI{o.estado === 'pago_pendiente' ? ' · por verificar' : ' · recibido'}</span><span>{money(o.anticipo)}</span></div>
+              <div className="sum-row apartado-hoy"><span>Cobrar al entregar</span><span>{money(o.total - o.anticipo)}</span></div>
+            </>)}
           </div>
         </div>
         <div>
@@ -180,7 +184,7 @@ function PedidoDetalle({ o, onClose, go }) {
           {!cerrado && !paq && (
             <section className="box">
               <div className="box-head"><I.Lock size={18} /><b>{o.entrega_lugar ? `Entregar en ${o.entrega_lugar}` : 'Entregar en el metro'}</b></div>
-              <p className="small muted">Pide al cliente su código de 4 dígitos.{o.pago === 'efectivo' && ' Cobra en efectivo antes de entregar.'}</p>
+              <p className="small muted">Pide al cliente su código de 4 dígitos.{o.pago === 'efectivo' && ' Cobra en efectivo antes de entregar.'}{o.anticipo && <b> Cobra {money(o.total - o.anticipo)} (resto del apartado) antes de entregar.</b>}</p>
               <input className="input center mono" inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="Código de entrega" />
               {code.length === 4 && <p className={codeOk ? 'ok-text' : 'err'}>{codeOk ? '✓ Código correcto' : '✗ No coincide. No entregues.'}</p>}
               <button className="btn full" disabled={!codeOk || busy || (o.pago === 'transferencia' && o.estado === 'pago_pendiente')}
@@ -203,7 +207,7 @@ function PedidoDetalle({ o, onClose, go }) {
       </div>
       {confirm && (
         <div className="confirm-bar">
-          <p>{confirm === 'pagado' ? `¿Confirmas que ya ves ${money(o.total)} con concepto ${o.folio} en tu banco?` : '¿Cancelar este pedido? Se devuelve el stock y no se puede reactivar.'}</p>
+          <p>{confirm === 'pagado' ? `¿Confirmas que ya ves ${money(o.anticipo || o.total)}${o.anticipo ? ' (anticipo del 50%)' : ''} con concepto ${o.folio} en tu banco?` : '¿Cancelar este pedido? Se devuelve el stock y no se puede reactivar.'}</p>
           <div className="row2"><button className="btn ghost" onClick={() => setConfirm(null)}>No</button>
             <button className="btn" disabled={busy} onClick={() => update({ estado: confirm }, confirm === 'pagado' ? 'Pago verificado' : 'Pedido cancelado')}>Sí, confirmar</button></div>
         </div>

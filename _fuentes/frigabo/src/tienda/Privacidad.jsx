@@ -89,7 +89,9 @@ export function AvisoPrivacidad({ back, go }) {
       <p>Respondemos dentro de los plazos que marca la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Si consideras que no atendimos tu solicitud, puedes acudir a la autoridad en materia de protección de datos, que actualmente es la Secretaría Anticorrupción y Buen Gobierno.</p>
 
       <h2>7. Almacenamiento en tu dispositivo</h2>
-      <p>No usamos cookies de publicidad ni herramientas de rastreo o analítica. Tu navegador guarda localmente tu sesión, tu carrito, favoritos y búsquedas recientes para que la tienda funcione. Puedes borrarlos en Mi cuenta → Privacidad y mis datos → “Borrar datos de este dispositivo”.</p>
+      <p>No usamos cookies de publicidad ni herramientas de rastreo de terceros. Tu navegador guarda localmente tu sesión, tu carrito, favoritos y búsquedas recientes para que la tienda funcione.</p>
+      <p>Para saber cuántas personas visitan la tienda contamos visitas de forma <b>anónima</b>: tu navegador guarda un número al azar y registramos la página vista (por ejemplo, un producto), la fecha, si es celular y el sitio de donde llegaste (como Facebook). No guardamos tu IP, nombre ni correo, y no se liga a tu cuenta. Se borra a los 180 días. Si activas “No rastrear” o Global Privacy Control en tu navegador, no contamos tus visitas.</p>
+      <p>Puedes borrar todo esto en Mi cuenta → Privacidad y mis datos → “Borrar datos de este dispositivo”.</p>
 
       <h2>8. Cambios a este aviso</h2>
       <p>Si cambiamos este aviso, publicaremos la nueva versión en esta misma página con su fecha. Si el cambio afecta finalidades que requieren tu consentimiento, te lo pediremos de nuevo.</p>
@@ -138,7 +140,7 @@ export function MisDatos({ go, back }) {
 
   const borrarLocal = () => {
     clearCart(); setRecent([]);
-    try { ['fg_cart', 'fg_favs', 'fg_recent'].forEach((k) => localStorage.removeItem(k)); } catch { /* sin almacenamiento */ }
+    try { ['fg_cart', 'fg_favs', 'fg_recent', 'fg_visitante'].forEach((k) => localStorage.removeItem(k)); } catch { /* sin almacenamiento */ }
     setConfirmLocal(false); notify('Datos de este dispositivo borrados');
   };
 

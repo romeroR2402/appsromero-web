@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CONDITIONS, fmtDay, money } from '../lib/db.js';
 import { Chips, Img, StatusPill } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
-import { useAdmin, VENTA, dayKey } from './data.jsx';
+import { sb, useAdmin, VENTA, dayKey } from './data.jsx';
 
 const RANGOS = [{ value: 1, label: 'Hoy' }, { value: 7, label: '7 días' }, { value: 30, label: '30 días' }, { value: 90, label: '90 días' }];
 
@@ -59,6 +59,8 @@ export function Resumen({ go }) {
           <span className="muted tiny">{stats.nPorCobrar} pedido(s) sin pago</span></button>
       </div>
 
+      <Visitas />
+
       <section className="panel">
         <div className="panel-head"><h2>Ventas por día</h2><span className="muted small">últimos {stats.serie.length} días</span></div>
         <BarChart data={stats.serie} />
@@ -106,7 +108,49 @@ export function Resumen({ go }) {
   );
 }
 
-function BarChart({ data }) {
+/** Visitas a la tienda: anónimas (un número al azar por navegador, sin IP ni datos personales). */
+function Visitas() {
+  const { products } = useAdmin();
+  const [v, setV] = useState(null);
+  const [err, setErr] = useState('');
+  useEffect(() => { sb.rpc('fg_estadisticas_visitas').then(({ data, error }) => (error ? setErr('No se pudieron cargar las visitas.') : setV(data))); }, []);
+  if (err) return <p className="err-box">{err}</p>;
+  if (!v) return <section className="panel"><div className="panel-head"><h2>Visitas a la tienda</h2></div><p className="muted small">Cargando…</p></section>;
+  const serie = (v.dias || []).map((x) => { const d = new Date(x.dia + 'T12:00:00'); return { key: x.dia, d, total: x.personas, n: x.visitas }; });
+  const img = Object.fromEntries(products.map((p) => [p.id, p.miniatura || p.imagenes?.[0]]));
+  const nombreOrigen = (o) => (o === 'Directo' ? 'Directo / WhatsApp' : /facebook|fb\./.test(o) ? 'Facebook' : /instagram/.test(o) ? 'Instagram' : /google/.test(o) ? 'Google' : /tiktok/.test(o) ? 'TikTok' : o);
+  return (
+    <section className="panel visitas">
+      <div className="panel-head"><h2>Visitas a la tienda</h2><span className="muted small">personas distintas</span></div>
+      <div className="vis-kpis">
+        <div><small>Hoy</small><b>{v.hoy.personas}</b><span className="muted tiny">{v.hoy.visitas} páginas vistas</span></div>
+        <div><small>7 días</small><b>{v.semana.personas}</b><span className="muted tiny">{v.semana.visitas} páginas vistas</span></div>
+        <div><small>30 días</small><b>{v.mes.personas}</b><span className="muted tiny">{v.mes.visitas} páginas vistas</span></div>
+        <div><small>Desde celular</small><b>{v.movil == null ? '—' : `${v.movil}%`}</b><span className="muted tiny">últimos 30 días</span></div>
+      </div>
+      <BarChart data={serie} fmt={(n) => `${n} persona${n === 1 ? '' : 's'}`} short={(n) => String(Math.round(n))} detalle={(d) => `${d.n} página${d.n === 1 ? '' : 's'} vista${d.n === 1 ? '' : 's'}`}
+        label="Personas por día" vacio="Todavía no hay visitas registradas. Se empiezan a contar desde hoy: comparte tu tienda y aquí verás cuántas personas entran cada día." />
+      {(v.productos.length > 0 || v.origen.length > 0) && (
+        <div className="two-col vis-listas">
+          {v.productos.length > 0 && (
+            <div><h3>Productos más vistos</h3>
+              <ul className="mini-list">{v.productos.map((p) => (
+                <li key={p.id}><Img src={img[p.id]} alt="" className="thumb xs" /><div className="grow"><b>{p.nombre}</b><small className="muted">{p.personas} persona(s)</small></div><b>{p.vistas}</b></li>
+              ))}</ul></div>
+          )}
+          {v.origen.length > 0 && (
+            <div><h3>¿De dónde llegan?</h3>
+              <ul className="mini-list">{v.origen.map((o) => (
+                <li key={o.origen}><div className="grow">{nombreOrigen(o.origen)}</div><b>{o.personas}</b></li>
+              ))}</ul></div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function BarChart({ data, fmt = money, short: shortFn, detalle = (d) => `${d.n} pedido(s)`, label = 'Ventas por día', vacio }) {
   const [hover, setHover] = useState(null);
   const W = 720, H = 220, P = { l: 52, r: 8, t: 12, b: 26 };
   const max = Math.max(...data.map((d) => d.total), 1);
@@ -114,15 +158,15 @@ function BarChart({ data }) {
   const nice = Math.ceil(max / e) * e;
   const bw = (W - P.l - P.r) / data.length;
   const y = (v) => P.t + (H - P.t - P.b) * (1 - v / nice);
-  const ticks = [0, nice / 2, nice];
+  const ticks = nice >= 2 && Number.isInteger(nice / 2) ? [0, nice / 2, nice] : [0, nice];
   const labelEvery = Math.ceil(data.length / 8);
-  const short = (v) => (v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : '$' + v);
+  const short = shortFn || ((v) => (v >= 1000 ? '$' + (v / 1000).toFixed(v >= 10000 ? 0 : 1) + 'k' : '$' + v));
   if (!data.some((d) => d.total)) {
-    return <p className="muted small chart-empty">Aún no hay ventas pagadas en estos días. Aparecerán aquí cuando marques un pedido como “Pago verificado”.</p>;
+    return <p className="muted small chart-empty">{vacio || 'Aún no hay ventas pagadas en estos días. Aparecerán aquí cuando marques un pedido como “Pago verificado”.'}</p>;
   }
   return (
     <div className="chart" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ventas por día">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} className="grid" />
@@ -136,7 +180,7 @@ function BarChart({ data }) {
           const r = Math.max(0, Math.min(4, h / 2, (bw - 2) / 2));
           const path = `M${x + 1},${H - P.b} V${top + r} Q${x + 1},${top} ${x + 1 + r},${top} H${x + bw - 1 - r} Q${x + bw - 1},${top} ${x + bw - 1},${top + r} V${H - P.b} Z`;
           return (
-            <g key={d.key} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setHover(i)} tabIndex={0} aria-label={`${fmtDay(d.d)}: ${money(d.total)}`}>
+            <g key={d.key} onMouseEnter={() => setHover(i)} onFocus={() => setHover(i)} onClick={() => setHover(i)} tabIndex={0} aria-label={`${fmtDay(d.d)}: ${fmt(d.total)}`}>
               <rect x={x} y={P.t} width={bw} height={H - P.t - P.b} fill="transparent" />
               {d.total > 0 && <path className={`bar ${hover === i ? 'on' : ''}`} d={path} />}
               {i % labelEvery === 0 && <text x={x + bw / 2} y={H - 8} textAnchor="middle" className="axis">{d.d.getDate()}/{d.d.getMonth() + 1}</text>}
@@ -147,7 +191,7 @@ function BarChart({ data }) {
       </svg>
       {hover != null && (
         <div className="tip" style={{ left: `${((P.l + (hover + 0.5) * bw) / W) * 100}%` }}>
-          <b>{fmtDay(data[hover].d)}</b><span>{money(data[hover].total)}</span><small>{data[hover].n} pedido(s)</small>
+          <b>{fmtDay(data[hover].d)}</b><span>{fmt(data[hover].total)}</span><small>{detalle(data[hover])}</small>
         </div>
       )}
     </div>

@@ -251,7 +251,9 @@ textarea.input { resize: vertical; }
 .err-box svg, .ok-box svg { flex: none; margin-top: 2px; }
 .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 14px; color: var(--ink-2); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin-top: 1px; }
-.pay-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pay-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 600px) { .pay-opts { grid-template-columns: 1fr; } }
+.sum-row.apartado-hoy { font-weight: 700; color: var(--accent); }
 .pay { border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); padding: 12px; text-align: left; }
 .pay b { display: block; } .pay small { color: var(--ink-2); font-size: 12px; }
 .pay.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-bg); }
@@ -487,3 +489,18 @@ textarea.input { resize: vertical; }
 .ico-compartir { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1.5px solid currentColor; border-radius: 6px; font-size: 12px; vertical-align: -4px; }
 @media (min-width: 960px) { .instalar-card { margin: 0 0 18px; } }
 @media (display-mode: standalone) { .site-footer { padding-bottom: calc(26px + env(safe-area-inset-bottom)); } }
+/* Apartado con 50% */
+.apartalo, .perso-nota { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-size: 14px; background: var(--accent-bg); color: var(--ink); }
+.apartalo svg, .perso-nota svg { flex: none; margin-top: 1px; color: var(--accent); }
+.perso-nota { background: var(--surface-2); }
+.apartalo-banner { display: flex; gap: 12px; align-items: center; background: var(--accent-bg); color: var(--ink); border-radius: var(--r, 16px); padding: 12px 14px; margin: 16px 0 4px; }
+.apartalo-banner svg { color: var(--accent); flex: none; }
+.apartalo-banner b { display: block; } .apartalo-banner small { display: block; color: var(--ink-2); font-size: 13px; }
+/* Personalizados */
+.perso-sub { margin: -6px 0 10px; }
+.perso-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .perso-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.perso-card { display: grid; text-align: left; background: var(--surface); border: 1px solid var(--surface-3); border-radius: 16px; overflow: hidden; padding: 0; cursor: pointer; color: inherit; }
+.perso-card img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: var(--surface-2); }
+.perso-card span { padding: 10px 12px; display: grid; gap: 2px; }
+.perso-card small { color: var(--accent); font-weight: 700; }
