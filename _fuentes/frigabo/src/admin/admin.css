@@ -311,3 +311,34 @@ body { background: var(--surface-2); }
 .vis-kpis small { color: var(--ink-2); font-size: 12px; } .vis-kpis b { font-size: 24px; line-height: 1.1; }
 .vis-listas { margin-top: 12px; } .vis-listas h3 { font-size: 14px; margin: 0 0 6px; color: var(--ink-2); }
 @media (max-width: 560px) { .vis-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Botones del editor de producto: acciones secundarias compactas + guardar */
+.editor-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+.editor-actions .btn { width: auto; flex: none; }
+.editor-actions .ea-sec { min-height: 44px; padding: 8px 10px; border-radius: 12px; font-size: 14px; font-weight: 600; gap: 6px; box-shadow: none;
+  background: var(--surface-2); color: var(--ink); white-space: nowrap; }
+.editor-actions .ea-sec svg { flex: none; }
+.editor-actions .ea-vender { background: var(--ok-bg); color: var(--ok); }
+.editor-actions .ea-borrar { background: transparent; color: var(--bad); border: 1px solid var(--bad-bg); }
+.editor-actions .ea-main { grid-column: 1 / -1; min-height: 50px; border-radius: 14px; font-size: 16px; }
+.editor-actions .ea-c { display: none; }
+@media (max-width: 640px) {
+  .editor-actions { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 2; margin: 20px -4px calc(-20px - env(safe-area-inset-bottom));
+    padding: 12px 4px calc(16px + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--surface-3); }
+  .editor-actions .ea-l { display: none; } .editor-actions .ea-c { display: inline; }
+}
+@media (min-width: 641px) {
+  .editor-actions { grid-template-columns: repeat(3, auto) 1fr; }
+  .editor-actions .ea-main { grid-column: auto; }
+}
+
+/* Bloque del QR en celular: más compacto */
+@media (max-width: 640px) {
+  .qr-detalle { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 12px; row-gap: 0; align-items: start; }
+  .qr-detalle > .grow { display: contents; }
+  .qr-detalle img, .qr-detalle .etq-qr-cargando { width: 68px; height: 68px; grid-row: 1 / 3; }
+  .qr-detalle b, .qr-detalle small { grid-column: 2; }
+  .qr-detalle small { font-size: 12.5px; margin-bottom: 0; }
+  .qr-detalle-btns { grid-column: 1 / -1; margin-top: 10px; }
+}
+.qr-detalle-btns .btn { flex: 1 1 auto; min-height: 40px; padding: 8px 12px; font-size: 13.5px; border-radius: 12px; box-shadow: none; white-space: nowrap; }

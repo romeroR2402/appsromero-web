@@ -382,10 +382,10 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
           <div className="row2"><button className="btn ghost" onClick={() => setConfirmDel(false)}>No</button><button className="btn" disabled={busy} onClick={remove}>Sí, eliminar</button></div></div>
       ) : (
         <div className="sheet-actions editor-actions">
-          {f.id ? <button className="btn ghost danger" onClick={() => setConfirmDel(true)}>Eliminar</button> : <button className="btn ghost" onClick={onClose}>Cancelar</button>}
-          {f.id && producto && <button className="btn ghost" onClick={() => onEtiqueta(producto)}><I.Qr size={18} /> Etiqueta QR</button>}
-          {f.id && producto?.stock > 0 && <button className="btn sold-btn" onClick={() => setVender(true)}><I.Check size={18} /> Marcar como vendido</button>}
-          <button className="btn" disabled={busy || uploading} onClick={save}>{busy ? 'Guardando…' : f.id ? 'Guardar cambios' : 'Publicar'}</button>
+          {f.id && producto?.stock > 0 && <button className="btn ea-sec ea-vender" onClick={() => setVender(true)}><I.Check size={17} /><span className="ea-l">Marcar como vendido</span><span className="ea-c">Vendido</span></button>}
+          {f.id && producto && <button className="btn ea-sec" onClick={() => onEtiqueta(producto)}><I.Qr size={17} /><span className="ea-l">Etiqueta QR</span><span className="ea-c">Etiqueta</span></button>}
+          {f.id ? <button className="btn ea-sec ea-borrar" onClick={() => setConfirmDel(true)}><I.Trash size={17} /><span>Eliminar</span></button> : <button className="btn ea-sec" onClick={onClose}>Cancelar</button>}
+          <button className="btn ea-main" disabled={busy || uploading} onClick={save}>{busy ? 'Guardando…' : f.id ? 'Guardar cambios' : 'Publicar'}</button>
         </div>
       )}
       {vender && <VentaSheet producto={producto} onClose={() => setVender(false)} onDone={() => { setVender(false); onClose(); }} />}
