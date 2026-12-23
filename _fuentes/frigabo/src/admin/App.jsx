@@ -8,6 +8,7 @@ import { Resumen } from './Resumen.jsx';
 import { Pedidos } from './Pedidos.jsx';
 import { Productos } from './Productos.jsx';
 import { Clientes, Casos, Ajustes, Privacidad } from './Otros.jsx';
+import { Vender } from './Vender.jsx';
 
 const IDLE_MS = 30 * 60_000;
 
@@ -87,6 +88,7 @@ function Login({ msg, onOk }) {
 
 const NAV = [
   { k: 'resumen', label: 'Resumen', icon: I.Chart },
+  { k: 'vender', label: 'Vender', icon: I.Bag },
   { k: 'pedidos', label: 'Pedidos', icon: I.Receipt },
   { k: 'productos', label: 'Productos', icon: I.Box },
   { k: 'clientes', label: 'Clientes', icon: I.Users },
@@ -95,8 +97,8 @@ const NAV = [
   { k: 'ajustes', label: 'Ajustes', icon: I.Gear },
 ];
 
-// Menú inferior en celular: 4 secciones + botón central para publicar + "Más"
-const MOVIL = ['resumen', 'pedidos', 'productos'];
+// Menú inferior en celular: Vender, Pedidos, botón central para publicar, Productos y "Más" (ahí está Resumen)
+const MOVIL = ['vender', 'pedidos', 'productos'];
 
 /** Botón/aviso para instalar el panel como app (Android/Chrome: aviso nativo; iPhone: instrucciones) */
 // Android avisa "se puede instalar" una sola vez y muy pronto (antes de iniciar sesión): se guarda aquí.
@@ -159,7 +161,7 @@ function Shell() {
     privacidad: solicitudes.filter((s) => ['recibida', 'en_proceso'].includes(s.estado)).length,
   };
   const badgeMas = NAV.filter((n) => !MOVIL.includes(n.k)).reduce((t, n) => t + (badge[n.k] || 0), 0);
-  const Page = { resumen: Resumen, pedidos: Pedidos, productos: Productos, clientes: Clientes, casos: Casos, privacidad: Privacidad, ajustes: Ajustes }[tab] || Resumen;
+  const Page = { resumen: Resumen, vender: Vender, pedidos: Pedidos, productos: Productos, clientes: Clientes, casos: Casos, privacidad: Privacidad, ajustes: Ajustes }[tab] || Resumen;
   const pedirInstalar = async () => { if (!(await inst.instalar())) setGuiaIos(true); };
   const mostrarInstalar = !inst.instalada && (inst.puede || inst.movil);
 
