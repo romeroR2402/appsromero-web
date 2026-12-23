@@ -360,7 +360,7 @@ body { background: var(--surface-2); }
 .pos { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 18px; align-items: start; }
 .pos-side { position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; max-height: calc(100dvh - 32px); overflow-y: auto; }
 .pos-bar { display: none; }
-.pos-corte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.pos-corte { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
 .pos-corte div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
 .pos-corte small { display: block; color: var(--ink-2); font-size: 11px; }
 .pos-corte b { font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
@@ -394,7 +394,7 @@ body { background: var(--surface-2); }
 .pos-l-der { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .pos-total { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 12px; padding-top: 8px; border-top: 2px solid var(--ink); }
 .pos-total b { font-size: 26px; font-family: var(--font-display); font-variant-numeric: tabular-nums; }
-.pos-pago { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 12px; }
+.pos-pago { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--surface-2); padding: 4px; border-radius: 12px; }
 .pos-pago button { padding: 10px; border-radius: 9px; font-weight: 600; color: var(--ink-2); }
 .pos-pago button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.12); }
 .pos-billetes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
@@ -422,6 +422,7 @@ body { background: var(--surface-2); }
   .pos { display: block; padding-bottom: 70px; }
   .pos-side { display: none; }
   .pos-corte { grid-template-columns: repeat(2, 1fr); }
+  .pos-corte div:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; }
   .pos-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
   .pos-bar { display: block; position: fixed; left: 0; right: 0; bottom: calc(var(--m-nav) + env(safe-area-inset-bottom)); z-index: 39; padding: 8px 12px; background: linear-gradient(transparent, var(--bg) 30%); }
   .pos-bar .btn { width: 100%; min-height: 52px; }

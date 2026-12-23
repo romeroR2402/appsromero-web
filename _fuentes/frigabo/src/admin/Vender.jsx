@@ -49,7 +49,7 @@ export function Vender() {
 
   // Corte de hoy (ventas del tianguis)
   const deHoy = orders.filter((o) => o.entrega_id === 'tianguis' && o.estado !== 'cancelado' && new Date(o.creado).toLocaleDateString('en-CA') === hoy());
-  const corte = deHoy.reduce((c, o) => ({ n: c.n + 1, total: c.total + Number(o.total), efectivo: c.efectivo + (o.pago === 'efectivo' ? Number(o.total) : 0), transferencia: c.transferencia + (o.pago === 'transferencia' ? Number(o.total) : 0) }), { n: 0, total: 0, efectivo: 0, transferencia: 0 });
+  const corte = deHoy.reduce((c, o) => ({ ...c, n: c.n + 1, total: c.total + Number(o.total), [o.pago]: (c[o.pago] || 0) + Number(o.total) }), { n: 0, total: 0, efectivo: 0, transferencia: 0, tarjeta: 0 });
 
   const listo = (r) => { setHecho(r); setTicket([]); setVerTicket(false); refresh(); };
 
@@ -65,6 +65,7 @@ export function Vender() {
           <div><small>Total</small><b>{money(corte.total)}</b></div>
           <div><small>Efectivo</small><b>{money(corte.efectivo)}</b></div>
           <div><small>Transferencia</small><b>{money(corte.transferencia)}</b></div>
+          <div><small>Tarjeta</small><b>{money(corte.tarjeta)}</b></div>
         </section>
         {!navigator.onLine && <p className="err-box"><I.Alert size={16} /> Sin internet: puedes armar el ticket, pero para cobrar necesitas conexión.</p>}
         <div className="pos-buscar">
@@ -107,6 +108,8 @@ function TicketPanel({ ticket, setTicket, products, total, piezas, ajustes, onSu
   const [pago, setPago] = useState('efectivo');
   const [recibido, setRecibido] = useState('');
   const [nota, setNota] = useState('');
+  const [comision, setComision] = useState(() => readJSON('fg_pos_comision', ''));
+  const comisionPct = Math.min(20, aNumero(comision));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const rec = aNumero(recibido);
@@ -174,6 +177,7 @@ function TicketPanel({ ticket, setTicket, products, total, piezas, ajustes, onSu
       <div className="pos-pago" role="radiogroup" aria-label="Forma de pago">
         <button role="radio" aria-checked={pago === 'efectivo'} className={pago === 'efectivo' ? 'on' : ''} onClick={() => setPago('efectivo')}>Efectivo</button>
         <button role="radio" aria-checked={pago === 'transferencia'} className={pago === 'transferencia' ? 'on' : ''} onClick={() => setPago('transferencia')}>Transferencia</button>
+        <button role="radio" aria-checked={pago === 'tarjeta'} className={pago === 'tarjeta' ? 'on' : ''} onClick={() => setPago('tarjeta')}>Tarjeta</button>
       </div>
 
       {pago === 'efectivo' ? (
@@ -186,6 +190,14 @@ function TicketPanel({ ticket, setTicket, products, total, piezas, ajustes, onSu
             {billetes.map((b) => <button key={b} className="chip" onClick={() => setRecibido(String(b))}>{money(b).replace('.00', '')}</button>)}
           </div>
           {recibido && <p className={`pos-cambio${cambio < 0 ? ' falta' : ''}`}>{cambio < 0 ? <>Faltan <b>{money(-cambio)}</b></> : <>Cambio: <b>{money(cambio)}</b></>}</p>}
+        </div>
+      ) : pago === 'tarjeta' ? (
+        <div className="pos-transfer">
+          <p className="small">Cobra <b>{money(total)}</b> en tu terminal (Clip, Mercado Pago, etc.) y registra la venta aquí cuando salga <b>aprobada</b>.</p>
+          <Field label="Comisión de tu terminal % (opcional)" hint={comisionPct > 0 ? `Comisión aprox. ${money(total * comisionPct / 100)} · te quedan ${money(total - total * comisionPct / 100)}` : 'Si la pones, te digo cuánto te queda libre.'}>
+            <input className="input" inputMode="decimal" placeholder="Ej. 3.5" value={comision} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, '').slice(0, 5); setComision(v); writeJSON('fg_pos_comision', v); }} />
+          </Field>
+          <p className="hint"><I.Shield size={14} /> Nunca anotes aquí números de tarjeta: sólo se registra que se pagó con tarjeta.</p>
         </div>
       ) : (
         <div className="pos-transfer">
@@ -214,7 +226,7 @@ function VentaHecha({ r, onNueva }) {
       <span className="pos-hecha-ok"><I.Check size={34} /></span>
       <h2>¡Venta registrada!</h2>
       <p className="pos-hecha-total">{money(r.total)}</p>
-      <p className="muted">{r.pago === 'efectivo' ? 'Efectivo' : 'Transferencia'} · Folio <b className="mono">{r.folio}</b></p>
+      <p className="muted">{{ efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta' }[r.pago]} · Folio <b className="mono">{r.folio}</b></p>
       {r.recibido != null && <p className="pos-cambio grande">Cambio: <b>{money(r.recibido - r.total)}</b></p>}
       <ul className="pos-hecha-lista">{r.lineas.map((l) => <li key={l.key}><span>{l.qty} × {l.nombre}</span><b>{money(l.precio * l.qty)}</b></li>)}</ul>
       <p className="small muted">El inventario ya se actualizó. La venta aparece en Pedidos como entregada.</p>

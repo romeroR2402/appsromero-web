@@ -29,7 +29,7 @@ export function pedidosCsv(lista) {
     return [o.folio, fecha(o.creado), ESTADOS[o.estado]?.label || o.estado, o.nombre, o.telefono, o.correo,
       ENTREGA[o.entrega_tipo] || 'Metro', o.entrega_tipo === 'paqueteria' || o.entrega_tipo === 'lugar' ? o.entrega_lugar : (o.entrega_nombre || 'Metro Iztacalco'),
       o.direccion?.referencias, o.entrega_tipo === 'paqueteria' ? '' : o.dia, o.entrega_tipo === 'paqueteria' ? '' : o.horario,
-      o.anticipo ? `Apartado 50% (anticipo ${Number(o.anticipo)})` : o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo',
+      o.anticipo ? `Apartado 50% (anticipo ${Number(o.anticipo)})` : o.pago === 'transferencia' ? 'Transferencia' : o.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo',
       items.map((i) => `${i.qty} x ${i.nombre}${i.talla ? ` (talla ${i.talla})` : ''}`).join(' | '),
       items.reduce((n, i) => n + Number(i.qty || 0), 0),
       Number(o.subtotal || 0), Number(o.envio || 0), Number(o.total || 0), o.guia, o.nota, o.nota_admin].map(celda).join(',');
@@ -82,7 +82,7 @@ export function Pedidos({ go }) {
                   <td><b className="mono">{x.folio}</b><small className="muted">{fmtDateTime(x.creado)}</small></td>
                   <td>{x.nombre}<small className="muted">{x.telefono}</small></td>
                   <td>{x.entrega_tipo === 'paqueteria' ? <>Paquetería<small className="muted">{x.guia ? `Guía ${x.guia}` : 'Sin guía'}</small></> : <>{fmtDay(x.dia)} · {x.horario}<small className="muted">{x.entrega_tipo === 'lugar' ? x.entrega_lugar : (x.entrega_nombre || 'Metro Iztacalco')}{Number(x.envio) > 0 ? ` · +${money(x.envio)}` : ''}</small></>}</td>
-                  <td>{x.anticipo ? <>Apartado 50%<small className="muted">SPEI {money(x.anticipo)}</small></> : x.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
+                  <td>{x.anticipo ? <>Apartado 50%<small className="muted">SPEI {money(x.anticipo)}</small></> : x.pago === 'transferencia' ? 'SPEI' : x.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
                   <td className="num"><b>{money(x.total)}</b></td>
                   <td><StatusPill s={x.estado} /></td>
                 </tr>
@@ -157,7 +157,7 @@ function PedidoDetalle({ o, onClose, go }) {
               <div className="sum-row sub"><span>Subtotal</span><span>{money(o.subtotal ?? o.total)}</span></div>
               <div className="sum-row"><span>Entrega · {o.entrega_nombre}</span><span>{paq ? 'Guía a cargo del cliente' : money(o.envio)}</span></div>
             </>)}
-            <div className="sum-row total"><span>Total · {o.anticipo ? 'Apartado 50%' : o.pago === 'transferencia' ? 'SPEI' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
+            <div className="sum-row total"><span>Total · {o.anticipo ? 'Apartado 50%' : o.pago === 'transferencia' ? 'SPEI' : o.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
             {o.anticipo && (<>
               <div className="sum-row"><span>Anticipo SPEI{o.estado === 'pago_pendiente' ? ' · por verificar' : ' · recibido'}</span><span>{money(o.anticipo)}</span></div>
               <div className="sum-row apartado-hoy"><span>Cobrar al entregar</span><span>{money(o.total - o.anticipo)}</span></div>
