@@ -20,6 +20,11 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match('./admin.html')));
     return;
   }
+  // IA para quitar fondos (motor y modelo, ~16 MB): se descargan una vez y se quedan guardados
+  if (url.pathname.includes('/ort/') || url.pathname.includes('/modelos/')) {
+    e.respondWith(caches.open('fg-ia-v1').then((c) => c.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }))));
+    return;
+  }
   // Archivos con nombre versionado (assets/…): de la caché, y si no está, de la red
   if (url.pathname.includes('/assets/') || /\.(png|svg|woff2?)$/.test(url.pathname)) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then((x) => x.put(req, c)); } return r; })));

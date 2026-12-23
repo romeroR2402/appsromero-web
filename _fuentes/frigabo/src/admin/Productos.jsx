@@ -5,6 +5,7 @@ import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, subirMiniatura, useAdmin } from './data.jsx';
 import { EtiquetasSheet, QrDetalle } from './Etiquetas.jsx';
+import { EditorFoto } from './EditorFoto.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
@@ -243,20 +244,38 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
   const num = (v) => v.replace(/[^\d.]/g, '').slice(0, 10);
 
-  const onFiles = async (files) => {
+  // Cada foto nueva pasa por el editor (recortar, luz, quitar fondo con IA) antes de subirse
+  const [cola, setCola] = useState([]); // [{ fuente: File | url, idx?: número de foto a reemplazar }]
+  const [colaTotal, setColaTotal] = useState(0);
+  const onFiles = (files) => {
+    setErr('');
+    const lista = [...files].slice(0, 6 - f.imagenes.length).map((fuente) => ({ fuente }));
+    if (!lista.length) return;
+    setCola(lista); setColaTotal(lista.length);
+  };
+  const subir = async (blob) => {
+    if (blob.size > 2 * 1024 * 1024) throw new Error('La foto quedó muy pesada; recórtala un poco más.');
+    const path = `productos/${crypto.randomUUID()}.jpg`;
+    const { error } = await sb.storage.from('fg-fotos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+    if (error) throw error;
+    return sb.storage.from('fg-fotos').getPublicUrl(path).data.publicUrl;
+  };
+  const siguiente = () => setCola((c) => c.slice(1));
+  const guardarEditada = async (blob, actual) => {
     setErr(''); setUploading(true);
     try {
-      const urls = [];
-      for (const file of [...files].slice(0, 6 - f.imagenes.length)) {
-        const blob = await prepareImage(file);
-        const path = `productos/${crypto.randomUUID()}.jpg`;
-        const { error } = await sb.storage.from('fg-fotos').upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
-        if (error) throw error;
-        urls.push(sb.storage.from('fg-fotos').getPublicUrl(path).data.publicUrl);
-      }
-      setF((x) => ({ ...x, imagenes: [...x.imagenes, ...urls] }));
-    } catch (e) { setErr(errMsg(e)); }
+      const url = await subir(blob);
+      setF((x) => {
+        if (actual.idx != null) { const a = [...x.imagenes]; a[actual.idx] = url; return { ...x, imagenes: a }; }
+        return { ...x, imagenes: [...x.imagenes, url].slice(0, 6) };
+      });
+      siguiente();
+    } catch (e) { setErr(errMsg(e)); siguiente(); }
     setUploading(false);
+  };
+  const usarOriginal = async (actual) => {
+    if (!(actual.fuente instanceof Blob)) return siguiente(); // foto ya subida: se queda igual
+    try { await guardarEditada(await prepareImage(actual.fuente), actual); } catch (e) { setErr(errMsg(e)); siguiente(); }
   };
   const move = (i, d) => setF((x) => { const a = [...x.imagenes]; const j = i + d; if (j < 0 || j >= a.length) return x; [a[i], a[j]] = [a[j], a[i]]; return { ...x, imagenes: a }; });
 
@@ -328,6 +347,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
               <div key={src} className="photo"><Img src={src} alt="" />
                 <div className="photo-tools">
                   <button type="button" aria-label="Mover a la izquierda" onClick={() => move(i, -1)}>‹</button>
+                  <button type="button" aria-label="Editar foto" onClick={() => { setCola([{ fuente: src, idx: i }]); setColaTotal(1); }}><I.Pencil size={12} /></button>
                   <button type="button" aria-label="Quitar foto" onClick={() => set('imagenes')(f.imagenes.filter((_, k) => k !== i))}><I.Close size={12} /></button>
                   <button type="button" aria-label="Mover a la derecha" onClick={() => move(i, 1)}>›</button>
                 </div>
@@ -342,7 +362,12 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
               </label>
             </>)}
           </div>
-          <p className="hint">Las fotos se reducen y se les quita la ubicación GPS antes de subirlas.</p>
+          <p className="hint">Al subir una foto se abre el editor: recórtala, mejora la luz o quita el fondo con IA. Se les quita la ubicación GPS antes de subirlas.</p>
+          {cola[0] && (
+            <EditorFoto key={String(colaTotal - cola.length) + (cola[0].idx ?? '')} fuente={cola[0].fuente}
+              titulo={colaTotal > 1 ? `Editar foto ${colaTotal - cola.length + 1} de ${colaTotal}` : 'Editar foto'}
+              onListo={(b) => guardarEditada(b, cola[0])} onOriginal={() => usarOriginal(cola[0])} onCerrar={siguiente} />
+          )}
           <label className="lbl">Estado del producto</label>
           <Chips wrap label="Estado" value={f.condicion} onChange={set('condicion')} options={Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label }))} />
           <label className="lbl">Categoría</label>
