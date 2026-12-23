@@ -184,7 +184,7 @@ function PedidoDetalle({ o, onClose, go }) {
           {!cerrado && !paq && (
             <section className="box">
               <div className="box-head"><I.Lock size={18} /><b>{o.entrega_lugar ? `Entregar en ${o.entrega_lugar}` : 'Entregar en el metro'}</b></div>
-              <p className="small muted">Pide al cliente su código de 4 dígitos.{o.pago === 'efectivo' && ' Cobra en efectivo antes de entregar.'}{o.anticipo && <b> Cobra {money(o.total - o.anticipo)} (resto del apartado) antes de entregar.</b>}</p>
+              <p className="small muted">Pide al cliente su código de 4 dígitos.{o.pago === 'efectivo' && ' Cobra en efectivo antes de entregar.'}{o.pago === 'tarjeta' && o.entrega_id !== 'tianguis' && ' Cobra con tu terminal Clip (sin cargo extra) antes de entregar.'}{o.anticipo && <b> Cobra {money(o.total - o.anticipo)} (resto del apartado) antes de entregar.</b>}</p>
               <input className="input center mono" inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="0000" aria-label="Código de entrega" />
               {code.length === 4 && <p className={codeOk ? 'ok-text' : 'err'}>{codeOk ? '✓ Código correcto' : '✗ No coincide. No entregues.'}</p>}
               <button className="btn full" disabled={!codeOk || busy || (o.pago === 'transferencia' && o.estado === 'pago_pendiente')}

@@ -145,8 +145,8 @@ export function Checkout({ go, back }) {
   const horario = horarios.includes(form.horario) ? form.horario : horarios[0];
   const envio = zona && !paq ? Number(zona.costo) || 0 : 0;
   const total = cartTotal + envio;
-  const modo = paq ? 'transferencia' : form.pago; // transferencia | efectivo | apartado
-  const pago = modo === 'efectivo' ? 'efectivo' : 'transferencia';
+  const modo = paq ? 'transferencia' : form.pago; // transferencia | efectivo | tarjeta | apartado
+  const pago = modo === 'efectivo' || modo === 'tarjeta' ? modo : 'transferencia';
   const apartar = modo === 'apartado';
   const anticipo = Math.ceil(total / 2);
   const d = form.dir;
@@ -262,6 +262,9 @@ export function Checkout({ go, back }) {
         </button>
         <button className={`pay ${modo === 'efectivo' ? 'on' : ''}`} disabled={paq} onClick={() => set('pago')('efectivo')} aria-pressed={modo === 'efectivo'}>
           <b>Efectivo al recibir</b><small>{paq ? 'No disponible con paquetería' : 'Pagas al recibir, tras revisar'}</small>
+        </button>
+        <button className={`pay ${modo === 'tarjeta' ? 'on' : ''}`} disabled={paq} onClick={() => set('pago')('tarjeta')} aria-pressed={modo === 'tarjeta'}>
+          <b>Tarjeta al recibir</b><small>{paq ? 'No disponible con paquetería' : 'Crédito o débito en terminal, sin costo extra'}</small>
         </button>
       </div>
       {touched && errors.pagoPaq && <p className="err">{errors.pagoPaq}</p>}

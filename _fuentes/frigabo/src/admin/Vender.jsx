@@ -9,6 +9,10 @@ import { sb, useAdmin } from './data.jsx';
 const hoy = () => new Date().toLocaleDateString('en-CA');
 const normal = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const aNumero = (s) => Math.round(Number(String(s).replace(/[^\d.]/g, '')) * 100) / 100 || 0;
+// Comisión de Clip (sólo para que sepas cuánto te queda; al cliente se le cobra el mismo precio)
+const CLIP0 = { pct: 3.6, fijo: 0, iva: true };
+const leerClip = () => ({ ...CLIP0, ...readJSON('fg_pos_clip', {}) });
+const comisionClip = (monto, c) => (monto > 0 ? Math.round(((monto * c.pct) / 100 + c.fijo) * (c.iva ? 1.16 : 1) * 100) / 100 : 0);
 const ID_QR = /#\/p\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
 
 export function Vender() {
@@ -49,7 +53,7 @@ export function Vender() {
 
   // Corte de hoy (ventas del tianguis)
   const deHoy = orders.filter((o) => o.entrega_id === 'tianguis' && o.estado !== 'cancelado' && new Date(o.creado).toLocaleDateString('en-CA') === hoy());
-  const corte = deHoy.reduce((c, o) => ({ ...c, n: c.n + 1, total: c.total + Number(o.total), [o.pago]: (c[o.pago] || 0) + Number(o.total) }), { n: 0, total: 0, efectivo: 0, transferencia: 0, tarjeta: 0 });
+  const corte = deHoy.reduce((c, o) => ({ ...c, n: c.n + 1, total: c.total + Number(o.total), [o.pago]: (c[o.pago] || 0) + Number(o.total), clip: c.clip + (o.pago === 'tarjeta' ? comisionClip(Number(o.total), leerClip()) : 0) }), { n: 0, total: 0, efectivo: 0, transferencia: 0, tarjeta: 0, clip: 0 });
 
   const listo = (r) => { setHecho(r); setTicket([]); setVerTicket(false); refresh(); };
 
@@ -65,7 +69,7 @@ export function Vender() {
           <div><small>Total</small><b>{money(corte.total)}</b></div>
           <div><small>Efectivo</small><b>{money(corte.efectivo)}</b></div>
           <div><small>Transferencia</small><b>{money(corte.transferencia)}</b></div>
-          <div><small>Tarjeta</small><b>{money(corte.tarjeta)}</b></div>
+          <div><small>Tarjeta{corte.clip > 0 ? ` (−${money(corte.clip)} Clip)` : ''}</small><b>{money(corte.tarjeta)}</b></div>
         </section>
         {!navigator.onLine && <p className="err-box"><I.Alert size={16} /> Sin internet: puedes armar el ticket, pero para cobrar necesitas conexión.</p>}
         <div className="pos-buscar">
@@ -108,8 +112,9 @@ function TicketPanel({ ticket, setTicket, products, total, piezas, ajustes, onSu
   const [pago, setPago] = useState('efectivo');
   const [recibido, setRecibido] = useState('');
   const [nota, setNota] = useState('');
-  const [comision, setComision] = useState(() => readJSON('fg_pos_comision', ''));
-  const comisionPct = Math.min(20, aNumero(comision));
+  const [clip, setClipRaw] = useState(leerClip);
+  const setClip = (c) => { setClipRaw(c); writeJSON('fg_pos_clip', c); };
+  const comisionHoy = comisionClip(total, clip);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const rec = aNumero(recibido);
@@ -194,9 +199,20 @@ function TicketPanel({ ticket, setTicket, products, total, piezas, ajustes, onSu
       ) : pago === 'tarjeta' ? (
         <div className="pos-transfer">
           <p className="small">Cobra <b>{money(total)}</b> en tu terminal (Clip, Mercado Pago, etc.) y registra la venta aquí cuando salga <b>aprobada</b>.</p>
-          <Field label="Comisión de tu terminal % (opcional)" hint={comisionPct > 0 ? `Comisión aprox. ${money(total * comisionPct / 100)} · te quedan ${money(total - total * comisionPct / 100)}` : 'Si la pones, te digo cuánto te queda libre.'}>
-            <input className="input" inputMode="decimal" placeholder="Ej. 3.5" value={comision} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, '').slice(0, 5); setComision(v); writeJSON('fg_pos_comision', v); }} />
-          </Field>
+          <div className="pos-clip">
+            <div><small>Clip te cobra aprox.</small><b>{money(comisionHoy)}</b></div>
+            <div><small>Te quedan</small><b>{money(total - comisionHoy)}</b></div>
+          </div>
+          <p className="hint">El cliente paga <b>{money(total)}</b>, igual que en efectivo: por ley no se le puede cobrar extra por usar tarjeta.</p>
+          <details className="pos-tarifa">
+            <summary>Tu tarifa de Clip: {clip.pct}%{clip.fijo ? ` + ${money(clip.fijo)}` : ''}{clip.iva ? ' + IVA' : ''}</summary>
+            <div className="row2">
+              <Field label="% por venta"><input className="input" inputMode="decimal" value={clip.pctTxt ?? clip.pct} onChange={(e) => { const t = e.target.value.replace(/[^\d.]/g, '').slice(0, 5); setClip({ ...clip, pctTxt: t, pct: Math.min(20, aNumero(t)) }); }} /></Field>
+              <Field label="Cargo fijo $"><input className="input" inputMode="decimal" value={clip.fijoTxt ?? clip.fijo} onChange={(e) => { const t = e.target.value.replace(/[^\d.]/g, '').slice(0, 5); setClip({ ...clip, fijoTxt: t, fijo: Math.min(50, aNumero(t)) }); }} /></Field>
+            </div>
+            <label className="check"><input type="checkbox" checked={clip.iva} onChange={(e) => setClip({ ...clip, iva: e.target.checked })} /><span>Sumar IVA (16 %) a la comisión</span></label>
+            <p className="hint">Tarifa estándar de Clip: 3.6 % + IVA. Si tienes la promoción (por ejemplo 2.99 % + $1 + IVA), cámbiala aquí. Revisa la tuya en la app de Clip.</p>
+          </details>
           <p className="hint"><I.Shield size={14} /> Nunca anotes aquí números de tarjeta: sólo se registra que se pagó con tarjeta.</p>
         </div>
       ) : (

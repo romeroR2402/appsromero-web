@@ -253,7 +253,7 @@ textarea.input { resize: vertical; }
 .err-box svg, .ok-box svg { flex: none; margin-top: 2px; }
 .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px; font-size: 14px; color: var(--ink-2); }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin-top: 1px; }
-.pay-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pay-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 600px) { .pay-opts { grid-template-columns: 1fr; } }
 .sum-row.apartado-hoy { font-weight: 700; color: var(--accent); }
 .pay { border: 1.5px solid var(--line-strong); border-radius: var(--r-sm); padding: 12px; text-align: left; }

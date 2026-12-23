@@ -288,7 +288,7 @@ export function PedidoScreen({ folio, go }) {
   const msg = [`Hola Fri & Gabo, hice el pedido *${o.folio}*`, ...o.items.map((i) => `• ${i.qty} × ${i.nombre} (${money(i.precio)})`),
     ...(Number(o.envio) > 0 ? [`Envío: ${money(o.envio)}`] : []), `Total: ${money(o.total)}`, ...(ant ? [`Apartado: transfiero ${money(ant)} (50%) y pago ${money(resta)} al recibir`] : []),
     paq ? `Envío por paquetería a: ${o.entrega_lugar}. Quedo pendiente de la cotización de la guía.` : `Entrega: ${fmtDay(o.dia)} ${o.horario} en ${lugarEntrega}`,
-    o.pago === 'transferencia' ? 'Adjunto mi comprobante de transferencia.' : 'Pagaré en efectivo al recibir.'].join('\n');
+    o.pago === 'transferencia' ? 'Adjunto mi comprobante de transferencia.' : o.pago === 'tarjeta' ? 'Pagaré con tarjeta al recibir.' : 'Pagaré en efectivo al recibir.'].join('\n');
   const wa = ajustes.whatsapp ? `https://wa.me/52${ajustes.whatsapp}?text=${encodeURIComponent(msg)}` : null;
   const activo = !['entregado', 'cancelado'].includes(o.estado);
 
@@ -345,7 +345,7 @@ export function PedidoScreen({ folio, go }) {
           <div className="sum-row sub"><span>Subtotal</span><span>{money(o.subtotal ?? o.total)}</span></div>
           <div className="sum-row"><span>Entrega · {o.entrega_nombre}</span><span>{paq ? 'Guía aparte' : Number(o.envio) > 0 ? money(o.envio) : 'Gratis'}</span></div>
         </>)}
-        <div className="sum-row total"><span>Total · {ant ? 'Apartado 50%' : o.pago === 'transferencia' ? 'Transferencia' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
+        <div className="sum-row total"><span>Total · {ant ? 'Apartado 50%' : o.pago === 'transferencia' ? 'Transferencia' : o.pago === 'tarjeta' ? 'Tarjeta al recibir' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
         {ant > 0 && (<>
           <div className="sum-row"><span>Anticipo por transferencia{o.estado !== 'pago_pendiente' && o.estado !== 'cancelado' ? ' · recibido' : ''}</span><span>{money(ant)}</span></div>
           <div className="sum-row apartado-hoy"><span>Pagas al recibir</span><span>{money(resta)}</span></div>
