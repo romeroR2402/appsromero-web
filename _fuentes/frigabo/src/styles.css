@@ -524,3 +524,25 @@ textarea.input { resize: vertical; }
 @media (prefers-color-scheme: dark) { :root[data-tema="ofertas"]:not([data-theme="light"]) { --accent: #d29bff; --accent-bg: #2c1840; --surface-2: #1e1b30; --line: #2c2a40; } }
 .tema-saludo { display: flex; gap: 10px; align-items: center; margin: 4px 0 14px; padding: 12px 14px; border-radius: var(--r); background: var(--accent-bg); color: var(--ink); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); font-weight: 600; }
 .tema-saludo .tema-ico { font-size: 22px; line-height: 1; flex: none; }
+
+/* Fondo animado de Navidad (src/tienda/Fondo.jsx): detrás del contenido */
+html[data-tema="navidad"] { background: var(--bg) var(--tema-patron-suave) repeat; background-size: 120px; }
+html[data-tema="navidad"] body { background: transparent; }
+html[data-tema="navidad"] .app { background: transparent; }
+@media (min-width: 520px) { html[data-tema="navidad"] .app { box-shadow: 0 0 0 1px var(--line); } }
+.fondo-temporada { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: #9fbad6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .fondo-temporada { color: #e8eeff; } }
+.fondo-temporada .copo { position: absolute; top: -24px; display: block; will-change: transform; animation: copo-cae linear infinite; }
+.fondo-temporada .copo svg { width: 100%; height: 100%; display: block; animation: copo-gira 6s linear infinite; }
+@keyframes copo-cae { from { transform: translate3d(0, -5vh, 0); } to { transform: translate3d(var(--dx, 0), 108vh, 0); } }
+@keyframes copo-gira { to { transform: rotate(360deg); } }
+.santa-vuelo { position: absolute; top: 9vh; left: 0; width: min(60vw, 260px); color: #8E1B17; opacity: .85; will-change: transform; animation: santa-cruza 26s linear infinite; animation-delay: 2s; transform: translateX(-110%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .santa-vuelo { color: #f4d9cf; opacity: .8; } }
+.santa-vuelo svg { display: block; width: 100%; height: auto; overflow: visible; }
+.santa-bob { animation: santa-sube 1.6s ease-in-out infinite alternate; }
+.santa-vuelo .pata-a { animation: galope .35s ease-in-out infinite alternate; transform-origin: 0 4px; }
+@keyframes santa-cruza { 0% { transform: translate(-110%, 0); } 45% { transform: translate(calc(100vw + 10%), -6vh); } 100% { transform: translate(calc(100vw + 10%), -6vh); } }
+@keyframes santa-sube { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(10px) rotate(1deg); } }
+@keyframes galope { from { transform: scaleX(1); } to { transform: scaleX(.6); } }
+.cielo-santa { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .fondo-temporada, .cielo-santa { display: none; } }

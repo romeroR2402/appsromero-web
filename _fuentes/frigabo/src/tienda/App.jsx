@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { registrarVisita } from './visitas.js';
+import FondoTemporada from './Fondo.jsx';
 import { useStore } from './store.jsx';
 import { Home, ListScreen, SearchScreen } from './Browse.jsx';
 import { CartScreen, Checkout, ProductScreen } from './Buy.jsx';
@@ -60,6 +61,7 @@ export default function App() {
   const showNav = tabs.some((t) => t.to === path) && !next || ['c', 'condicion', 'favoritos'].includes(seg[0]);
   return (
     <div className={`app ${showNav ? 'with-nav' : ''}`}>
+      <FondoTemporada />
       <DesktopHeader path={path} go={go} tabs={tabs} esAdmin={esAdmin} />
       <main>{screen}</main>
       <footer className={`site-footer ${['p', 'carrito', 'checkout'].includes(seg[0]) ? 'hide-mobile' : ''}`}>
