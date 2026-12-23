@@ -4,6 +4,7 @@ import { useStore } from './store.jsx';
 import { Chips, ConditionBadge, Empty, Header, Img, LogoMark, Sheet, Spinner, Wordmark } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { InstalarCard } from './Instalar.jsx';
+import { datosTema, temaActivo } from '../lib/temas.js';
 
 const COND_OPTS = [{ value: 'all', label: 'Todos' }, ...Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label }))];
 const CAT_OPTS = [{ value: 'all', label: 'Todas' }, ...CATEGORIES.map((c) => ({ value: c, label: c }))];
@@ -75,6 +76,12 @@ function Personalizados({ products, go }) {
   );
 }
 
+function SaludoTema({ ajustes }) {
+  const t = datosTema(temaActivo(ajustes));
+  if (!t.saludo) return null;
+  return <p className="tema-saludo"><span className="tema-ico" aria-hidden="true">{t.icono}</span>{t.saludo}</p>;
+}
+
 export function Home({ go }) {
   const { products, loading, loadError, ajustes, user } = useStore();
   const [cond, setCond] = useState('all');
@@ -94,6 +101,7 @@ export function Home({ go }) {
       <p className="muted small deliver-note"><I.Pin size={14} /> Entregas en {ajustes?.punto || 'Metro Iztacalco'}{user ? '' : ' · crea tu cuenta para seguir tus pedidos'}</p>
       <button className="search-fake" onClick={() => go('/buscar')}><I.Search size={18} /> Buscar productos…</button>
       <InstalarCard />
+      <SaludoTema ajustes={ajustes} />
 
       {(loading || loadError) ? <LoadState /> : (<>
         <section className="offers" aria-label="Ofertas">

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { makeClient, fueraDeTienda } from '../lib/db.js';
 import { readJSON, writeJSON } from '../security.js';
+import { aplicarTema, temaActivo } from '../lib/temas.js';
 
 export const sb = makeClient('fg-cliente');
 const Ctx = createContext(null);
@@ -17,6 +18,7 @@ export function StoreProvider({ children }) {
   const [loading, setLoading] = useState(() => !readJSON('fg_cache_catalogo', []).length);
   const [loadError, setLoadError] = useState('');
   const [ajustes, setAjustes] = useState(() => readJSON('fg_cache_ajustes', null));
+  useEffect(() => { aplicarTema(temaActivo(ajustes)); }, [ajustes]);
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [perfil, setPerfil] = useState(null);

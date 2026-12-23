@@ -4,6 +4,7 @@ import { cleanText, formatClabe, isValidClabe, isValidEmail, onlyDigits } from '
 import { CasoPill, Chips, Field, Sheet } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin, VENTA } from './data.jsx';
+import { TEMAS, temaActivo } from '../lib/temas.js';
 
 export function Clientes() {
   const { perfiles, orders } = useAdmin();
@@ -87,6 +88,49 @@ export function Casos() {
   );
 }
 
+// Plantillas de temporada: se guardan solas (sólo tema y fecha de fin), sin tocar el resto de ajustes.
+function DisenoTienda() {
+  const { ajustes, setAjustes, notify } = useAdmin();
+  const [hasta, setHasta] = useState(ajustes.tema_hasta || '');
+  const [busy, setBusy] = useState('');
+  const activo = temaActivo(ajustes);
+  const hoy = new Date().toLocaleDateString('en-CA');
+  const guardar = async (tema, fin) => {
+    if (fin && fin < hoy) return notify('La fecha para volver a Normal ya pasó.');
+    setBusy(tema);
+    const { data, error } = await sb.from('fg_ajustes').update({ tema, tema_hasta: tema === 'normal' ? null : (fin || null) }).eq('id', 1).select().single();
+    setBusy('');
+    if (error) return notify(errMsg(error));
+    setAjustes(data); setHasta(data.tema_hasta || '');
+    notify(tema === 'normal' ? 'La tienda volvió al diseño Normal' : `Diseño “${TEMAS.find((t) => t.id === tema)?.nombre}” activado`);
+  };
+  return (
+    <section className="panel">
+      <div className="panel-head"><h2>Diseño de la tienda</h2></div>
+      <p className="hint">Elige una plantilla de temporada. Sólo cambia el fondo y los colores; tus productos y precios no se tocan. Se ve en la tienda al instante.</p>
+      <div className="temas-grid">
+        {TEMAS.map((t) => (
+          <button key={t.id} type="button" className={`tema-card${activo === t.id ? ' on' : ''}`} aria-pressed={activo === t.id} disabled={!!busy} onClick={() => activo !== t.id && guardar(t.id, hasta)}>
+            <span className="tema-muestra" style={{ background: t.colores[2] }}>{t.colores.slice(0, 2).map((c) => <i key={c} style={{ background: c }} />)}<em aria-hidden="true">{t.icono}</em></span>
+            <b>{t.nombre}</b><small>{busy === t.id ? 'Guardando…' : activo === t.id ? 'Activo ahora' : t.descripcion}</small>
+          </button>
+        ))}
+      </div>
+      {activo !== 'normal' && (
+        <div className="tema-fin">
+          <Field label="Volver a Normal automáticamente el día (opcional)" hint={ajustes.tema_hasta ? `Se quita solo después del ${ajustes.tema_hasta.split('-').reverse().join('/')}` : 'Sin fecha: se queda hasta que elijas “Normal”.'}>
+            <input className="input" type="date" min={hoy} value={hasta} onChange={(e) => setHasta(e.target.value)} />
+          </Field>
+          <div className="tema-fin-btns">
+            <button className="btn ghost" disabled={!!busy || (hasta || '') === (ajustes.tema_hasta || '')} onClick={() => guardar(ajustes.tema, hasta)}>Guardar fecha</button>
+            <button className="btn" disabled={!!busy} onClick={() => guardar('normal')}>Volver a Normal ahora</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function Ajustes() {
   const { ajustes, setAjustes, notify } = useAdmin();
   const [f, setF] = useState({ ...ajustes, horarios: ajustes.horarios.join('\n'), entregas: (ajustes.entregas || []).map((z) => ({ ...z, costo: z.costo == null ? '' : String(z.costo), sugerencias: (z.sugerencias || []).join('\n'), dias: z.dias || [], horas: (z.horarios || []).join('\n'), punto: z.punto || '', detalle: z.detalle || '' })) });
@@ -141,6 +185,7 @@ export function Ajustes() {
 
   return (
     <div className="settings">
+      <DisenoTienda />
       <section className="panel">
         <div className="panel-head"><h2>Checklist de seguridad</h2></div>
         <ul className="checks">{checks.map((c) => (

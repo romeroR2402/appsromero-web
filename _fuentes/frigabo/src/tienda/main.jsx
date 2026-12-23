@@ -10,6 +10,10 @@ import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import '@fontsource/fredoka/700.css';
 import '../styles.css';
+import { aplicarTema, temaActivo } from '../lib/temas.js';
+
+// Tema de temporada guardado en el teléfono, para que se vea desde el primer instante
+try { aplicarTema(temaActivo(JSON.parse(localStorage.getItem('fg_cache_ajustes') || 'null'))); } catch { /* sin caché */ }
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode><StoreProvider><App /></StoreProvider></React.StrictMode>
