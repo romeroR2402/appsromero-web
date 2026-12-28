@@ -6,6 +6,7 @@ import * as I from '../components/Icons.jsx';
 import { sb, subirMiniatura, useAdmin } from './data.jsx';
 import { EtiquetasSheet, QrDetalle } from './Etiquetas.jsx';
 import { EditorFoto } from './EditorFoto.jsx';
+import { OpinionesAdmin } from './Opiniones.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
@@ -390,6 +391,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
         </div>
       </div>
       </fieldset>
+      {f.id && producto && <OpinionesAdmin producto={producto} />}
       {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
       {bloqueado ? (
         deshacer ? (

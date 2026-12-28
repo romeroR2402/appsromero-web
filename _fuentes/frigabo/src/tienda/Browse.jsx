@@ -1,3 +1,4 @@
+import { OpinionesTienda } from './Opiniones.jsx';
 import { useMemo, useState } from 'react';
 import { CATEGORIES, CONDITIONS, money } from '../lib/db.js';
 import { useStore } from './store.jsx';
@@ -124,6 +125,8 @@ export function Home({ go }) {
         </section>
 
         <div className="apartalo-banner"><I.Clock size={22} /><div><b>Apártalo con el 50%</b><small>Transfiere la mitad del precio y paga el resto al recibir tu artículo.</small></div></div>
+
+        <OpinionesTienda />
 
         <Personalizados products={products} go={go} />
 

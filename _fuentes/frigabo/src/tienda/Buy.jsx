@@ -1,3 +1,4 @@
+import { OpinionesProducto } from './Opiniones.jsx';
 import { useEffect, useState } from 'react';
 import { AVISO_VERSION, CONDITIONS, errMsg, fmtDay, money } from '../lib/db.js';
 import { AvisoCorto, ConsentimientoPendiente } from './Privacidad.jsx';
@@ -36,6 +37,7 @@ export function ProductScreen({ id, go, back }) {
         )}
         <h2 className="lbl">Descripción</h2>
         <p className="desc">{p.descripcion}</p>
+        <OpinionesProducto productoId={p.id} />
         {p.tallas.length > 0 && (<><h2 className="lbl">Talla</h2>
           <div className="sizes">{p.tallas.map((s) => <button key={s} aria-pressed={talla === s} className={talla === s ? 'on' : ''} onClick={() => setTalla(s)}>{s}</button>)}</div></>)}
         {p.colores.length > 0 && (<><h2 className="lbl">Color</h2>

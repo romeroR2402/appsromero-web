@@ -546,3 +546,45 @@ html[data-tema="navidad"] .app { background: transparent; }
 @keyframes galope { from { transform: scaleX(1); } to { transform: scaleX(.6); } }
 .cielo-santa { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .fondo-temporada, .cielo-santa { display: none; } }
+
+/* ── Opiniones de clientes ── */
+.estrellas { display: inline-flex; gap: 2px; vertical-align: middle; }
+.est { position: relative; display: inline-block; flex: none; }
+.est svg { position: absolute; left: 0; top: 0; }
+.est-off { color: var(--line-strong); }
+.est-on { position: absolute; left: 0; top: 0; height: 100%; overflow: hidden; color: #f5b301; }
+.opiniones { margin: 22px 0 8px; }
+.op-resumen { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; flex-wrap: wrap; }
+.op-resumen strong { font-family: var(--font-display); font-size: 30px; line-height: 1; }
+.op-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.opinion { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--surface); }
+.opinion p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.op-head { display: flex; align-items: center; gap: 10px; }
+.op-head b { display: block; font-size: 14px; }
+.op-head small { display: block; font-size: 12px; }
+.op-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent-bg); color: var(--accent); font-weight: 700; }
+.op-prod { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.op-prod small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-list.carrusel { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; scrollbar-width: thin; }
+.op-list.carrusel .opinion { flex: 0 0 min(300px, 84%); scroll-snap-align: start; display: flex; flex-direction: column; }
+.op-list.carrusel .opinion p { flex: 1; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 900px) { .op-list.carrusel { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); overflow: visible; } .op-list.carrusel .opinion { flex: none; } }
+
+.opinar-prod { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r); background: var(--surface-2); margin: 4px 0 18px; }
+.opinar-prod b { display: block; font-size: 15px; line-height: 1.3; }
+.opinar-prod small { display: block; }
+.star-pick { display: flex; justify-content: center; gap: 6px; margin: 6px 0 0; }
+.star-pick button { padding: 4px; border-radius: 12px; color: var(--line-strong); transition: transform .12s, color .12s; min-width: 48px; min-height: 48px; }
+.star-pick button.on { color: #f5b301; }
+.star-pick button:active { transform: scale(.88); }
+.star-pick button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.star-label { text-align: center; font-weight: 600; margin: 4px 0 14px; min-height: 1.4em; color: var(--ink-2); }
+.op-sug .chip { white-space: normal; text-align: left; font-size: 13px; padding: 6px 12px; }
+.hint.right { text-align: right; }
+.opinar form .btn.full { margin-top: 14px; }
+.opinar-ok { text-align: center; padding: 48px 8px; display: grid; justify-items: center; gap: 10px; }
+.opinar-ok h1 { font-size: 24px; margin: 6px 0 0; }
+.opinar-ok p { margin: 0 0 6px; }
+.opinar-ok .btn { margin-top: 16px; max-width: 320px; }
+.ok-icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-bg); color: var(--ok); }
+.ok-icon.neutral { background: var(--surface-2); color: #f5b301; }

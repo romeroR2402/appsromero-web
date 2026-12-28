@@ -472,3 +472,18 @@ body { background: var(--surface-2); }
 .pos-tarifa { margin: 8px 0; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
 .pos-tarifa summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .pos-tarifa[open] summary { margin-bottom: 8px; }
+
+/* ── Opiniones (dentro del artículo) ── */
+.opiniones-adm .btn.full { margin-top: 10px; }
+.op-link { display: grid; gap: 8px; margin-top: 10px; }
+.op-link .input { font-size: 13px; letter-spacing: 0; }
+.op-link-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.op-link-btns .btn { flex: 1 1 120px; }
+.op-link > .btn.sm { justify-self: start; }
+.op-adm-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.op-adm-list li { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 10px 12px; background: var(--surface); }
+.op-adm-list li.oculta { opacity: .6; border-style: dashed; }
+.op-adm-list p { margin: 4px 0 6px; font-size: 14px; white-space: pre-line; overflow-wrap: anywhere; }
+.op-acc { display: inline-flex; align-items: center; gap: 6px; }
+.adm-est { color: #f5b301; letter-spacing: 1px; white-space: nowrap; }
+.adm-est span { color: var(--line-strong); }
