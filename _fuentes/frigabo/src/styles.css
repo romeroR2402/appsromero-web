@@ -588,3 +588,14 @@ html[data-tema="navidad"] .app { background: transparent; }
 .opinar-ok .btn { margin-top: 16px; max-width: 320px; }
 .ok-icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-bg); color: var(--ok); }
 .ok-icon.neutral { background: var(--surface-2); color: #f5b301; }
+
+/* Opiniones de la tienda, hasta arriba del inicio */
+.confianza { margin: 14px 0 6px; padding: 14px; border-radius: var(--r); background: linear-gradient(135deg, #fff8e1, var(--surface) 70%); border: 1px solid #f5e2a8; }
+.conf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.conf-score { display: grid; justify-items: center; gap: 2px; padding: 6px 10px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); flex: none; }
+.conf-score strong { font-family: var(--font-display); font-size: 28px; line-height: 1; }
+.conf-head h2 { font-size: 17px; margin: 0; line-height: 1.2; }
+.conf-head small { color: var(--ink-2); font-size: 13px; }
+.confianza .op-list.carrusel .opinion { box-shadow: var(--shadow); border-color: transparent; }
+.conf-mas { margin-top: 10px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .confianza { background: var(--surface); border-color: var(--line); } }

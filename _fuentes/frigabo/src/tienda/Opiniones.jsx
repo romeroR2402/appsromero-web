@@ -5,7 +5,7 @@ import { Header, Img, Spinner } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 
 const ETIQUETAS = ['', 'Malo', 'Regular', 'Bueno', 'Muy bueno', '¡Excelente!'];
-const SUGERENCIAS = ['Excelente producto, tal como en las fotos', 'Muy buena atención', 'Entrega puntual', 'Buen precio', 'Lo recomiendo', 'Volvería a comprar'];
+const SUGERENCIAS = ['Muy buena atención', 'Vendedora de confianza', 'Entrega puntual', 'El producto tal como en las fotos', 'Buen precio', '¡Los recomiendo!', 'Volvería a comprar'];
 const fecha = (d) => new Date(d).toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Estrellas de solo lectura (admite medias estrellas en el promedio) */
@@ -33,7 +33,7 @@ function Opinion({ r, conProducto }) {
       </div>
       <p>{r.texto}</p>
       {conProducto && r.producto_nombre && (
-        <div className="op-prod"><Img src={r.producto_imagen} alt="" className="thumb xs" /><small className="muted">Compró: {r.producto_nombre}</small></div>
+        <div className="op-prod"><Img src={r.producto_imagen} alt="" className="thumb xs" /><small className="muted">Compró {r.producto_nombre}</small></div>
       )}
     </li>
   );
@@ -58,23 +58,48 @@ export function OpinionesProducto({ productoId }) {
   );
 }
 
-/** Opiniones recientes de toda la tienda (en el inicio), para dar confianza */
-export function OpinionesTienda() {
+/** Hasta arriba del inicio: opiniones de clientes reales sobre la tienda, para dar confianza */
+export function OpinionesTienda({ go }) {
   const [d, setD] = useState(null);
   useEffect(() => {
     Promise.all([
-      sb.from('fg_resenas').select('id,nombre,texto,estrellas,creado,producto_nombre,producto_imagen').order('creado', { ascending: false }).limit(8),
+      sb.from('fg_resenas').select('id,nombre,texto,estrellas,creado,producto_nombre,producto_imagen').order('creado', { ascending: false }).limit(10),
       sb.from('fg_resenas').select('estrellas'),
     ]).then(([a, b]) => { if (!a.error && !b.error) setD({ ultimas: a.data, todas: b.data }); });
   }, []);
   if (!d?.ultimas.length) return null;
   const prom = resumen(d.todas);
+  const n = d.todas.length;
   return (
-    <section className="opiniones home" aria-label="Opiniones de clientes">
-      <div className="section-head"><h2>Lo que dicen nuestros clientes</h2></div>
-      <div className="op-resumen"><strong>{prom.toFixed(1)}</strong><Estrellas n={prom} /><small className="muted">{d.todas.length === 1 ? '1 opinión' : `${d.todas.length} opiniones`} de compradores reales</small></div>
+    <section className="confianza" aria-label="Opiniones de nuestros clientes">
+      <div className="conf-head">
+        <div className="conf-score"><strong>{prom.toFixed(1)}</strong><Estrellas n={prom} size={18} /></div>
+        <div className="grow">
+          <h2>Clientes felices con Fri &amp; Gabo</h2>
+          <small>{n === 1 ? '1 opinión' : `${n} opiniones`} de personas que ya nos compraron</small>
+        </div>
+      </div>
       <ul className="op-list carrusel">{d.ultimas.map((r) => <Opinion key={r.id} r={r} conProducto />)}</ul>
+      {n > d.ultimas.length && <button className="btn ghost sm conf-mas" onClick={() => go('/opiniones')}>Ver las {n} opiniones <I.Arrow size={16} /></button>}
     </section>
+  );
+}
+
+/** Todas las opiniones de la tienda */
+export function TodasOpinionesScreen({ back }) {
+  const [lista, setLista] = useState(null);
+  useEffect(() => {
+    sb.from('fg_resenas').select('id,nombre,texto,estrellas,creado,producto_nombre,producto_imagen').order('creado', { ascending: false }).limit(200)
+      .then(({ data }) => setLista(data || []));
+  }, []);
+  if (!lista) return <div className="screen narrow"><Spinner /></div>;
+  const prom = resumen(lista);
+  return (
+    <div className="screen narrow">
+      <Header title="Opiniones de clientes" onBack={back} />
+      {lista.length > 0 && <div className="op-resumen"><strong>{prom.toFixed(1)}</strong><Estrellas n={prom} /><small className="muted">{lista.length === 1 ? '1 opinión' : `${lista.length} opiniones`} de personas que ya nos compraron</small></div>}
+      <ul className="op-list">{lista.map((r) => <Opinion key={r.id} r={r} conProducto />)}</ul>
+    </div>
   );
 }
 
@@ -140,7 +165,7 @@ export function OpinarScreen({ token, go }) {
       <Header title="Tu opinión" />
       <div className="opinar-prod"><Img src={info.imagen} alt="" className="thumb" prioridad /><div><small className="muted">Compraste</small><b>{info.nombre}</b></div></div>
       <form onSubmit={enviar} noValidate>
-        <label className="lbl" id="cal-lbl">¿Cómo calificas tu compra?</label>
+        <label className="lbl" id="cal-lbl">¿Cómo fue tu experiencia comprando con Fri & Gabo?</label>
         <div className="star-pick" role="radiogroup" aria-labelledby="cal-lbl">
           {[1, 2, 3, 4, 5].map((i) => (
             <button type="button" key={i} role="radio" aria-checked={estrellas === i} aria-label={`${i} estrella${i > 1 ? 's' : ''}`}

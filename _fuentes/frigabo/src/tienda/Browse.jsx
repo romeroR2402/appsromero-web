@@ -101,6 +101,7 @@ export function Home({ go }) {
       </header>
       <p className="muted small deliver-note"><I.Pin size={14} /> Entregas en {ajustes?.punto || 'Metro Iztacalco'}{user ? '' : ' · crea tu cuenta para seguir tus pedidos'}</p>
       <button className="search-fake" onClick={() => go('/buscar')}><I.Search size={18} /> Buscar productos…</button>
+      <OpinionesTienda go={go} />
       <InstalarCard />
       <SaludoTema ajustes={ajustes} />
 
@@ -125,8 +126,6 @@ export function Home({ go }) {
         </section>
 
         <div className="apartalo-banner"><I.Clock size={22} /><div><b>Apártalo con el 50%</b><small>Transfiere la mitad del precio y paga el resto al recibir tu artículo.</small></div></div>
-
-        <OpinionesTienda />
 
         <Personalizados products={products} go={go} />
 

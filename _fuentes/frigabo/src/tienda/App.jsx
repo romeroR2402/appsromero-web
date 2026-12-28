@@ -6,7 +6,7 @@ import { Home, ListScreen, SearchScreen } from './Browse.jsx';
 import { CartScreen, Checkout, ProductScreen } from './Buy.jsx';
 import { AuthScreen, CasosScreen, CuentaScreen, PedidoScreen, PedidosScreen, SeguridadScreen } from './Cuenta.jsx';
 import { AvisoPrivacidad, MisDatos } from './Privacidad.jsx';
-import { OpinarScreen } from './Opiniones.jsx';
+import { OpinarScreen, TodasOpinionesScreen } from './Opiniones.jsx';
 import * as I from '../components/Icons.jsx';
 import { LogoMark, Wordmark } from '../components/UI.jsx';
 
@@ -49,6 +49,7 @@ export default function App() {
     case 'casos': screen = <CasosScreen go={go} />; break;
     case 'seguridad': screen = <SeguridadScreen back={back} />; break;
     case 'privacidad': screen = <AvisoPrivacidad back={back} go={go} />; break;
+    case 'opiniones': screen = <TodasOpinionesScreen back={back} />; break;
     case 'opinar': screen = <OpinarScreen key={path} token={seg[1]} go={go} />; break;
     case 'mis-datos': screen = <MisDatos go={go} back={back} />; break;
     default: screen = <Home go={go} />;

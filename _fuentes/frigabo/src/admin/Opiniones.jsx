@@ -32,7 +32,7 @@ export function OpinionesAdmin({ producto }) {
     setLink(`${new URL('./', location.href).href}#/opinar/${data}`);
     setEnlaces((x) => ({ ...x, total: x.total + 1 }));
   };
-  const mensaje = `¡Hola! Gracias por tu compra en Fri & Gabo 💛 ¿Nos regalas tu opinión de "${producto.nombre}"? Sólo toca el enlace, elige las estrellas y escribe tu nombre (no necesitas registrarte): ${link}`;
+  const mensaje = `¡Hola! Gracias por tu compra en Fri & Gabo 💛 ¿Nos regalas tu opinión sobre tu compra con nosotros (${producto.nombre})? Nos ayuda mucho a que más personas confíen en la tienda. Sólo toca el enlace, elige las estrellas y escribe tu nombre (no necesitas registrarte): ${link}`;
   const copiar = async () => {
     try { await navigator.clipboard.writeText(link); notify('Enlace copiado'); } catch { notify('No se pudo copiar; mantén presionado el enlace'); }
   };
