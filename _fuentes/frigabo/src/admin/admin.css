@@ -487,3 +487,14 @@ body { background: var(--surface-2); }
 .op-acc { display: inline-flex; align-items: center; gap: 6px; }
 .adm-est { color: #f5b301; letter-spacing: 1px; white-space: nowrap; }
 .adm-est span { color: var(--line-strong); }
+
+/* ── Apartados desde el panel ── */
+.apartado-acc { flex: 1 1 100%; }
+.apartado-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.apartado-btns .btn:first-child { grid-column: 1 / -1; }
+.apartado-acc .confirm-bar { margin: 0; }
+.sold-banner .resta { display: inline; font-size: inherit; color: var(--warn); }
+.editor-actions .ea-apartar { background: var(--warn-bg); color: var(--warn); }
+.editor-actions:has(.ea-apartar) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.editor-actions:has(.ea-apartar) .ea-sec { padding: 8px 6px; font-size: 13px; gap: 4px; }
+@media (min-width: 641px) { .editor-actions:has(.ea-apartar) { grid-template-columns: repeat(4, auto) 1fr; } .editor-actions:has(.ea-apartar) .ea-sec { padding: 8px 10px; font-size: 14px; } }

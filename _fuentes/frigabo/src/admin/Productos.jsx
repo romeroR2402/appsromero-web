@@ -47,9 +47,12 @@ export function Productos({ param, go }) {
   }, [param, products]);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return products.filter((p) => (cond === 'all' || p.condicion === cond || (cond === 'ocultos' && !p.activo) || (cond === 'agotados' && p.stock === 0))
+    // Apartados: productos con un pedido pagado/confirmado que aún no se entrega (apartado en persona o en línea)
+    const apartados = new Set();
+    if (cond === 'apartados') orders.filter((o) => !['entregado', 'cancelado'].includes(o.estado)).forEach((o) => o.items.forEach((i) => apartados.add(i.id)));
+    return products.filter((p) => (cond === 'all' || p.condicion === cond || (cond === 'ocultos' && !p.activo) || (cond === 'agotados' && p.stock === 0) || (cond === 'apartados' && apartados.has(p.id)))
       && (!t || `${p.nombre} ${p.categoria}`.toLowerCase().includes(t)));
-  }, [products, q, cond]);
+  }, [products, orders, q, cond]);
   const valorInv = products.filter((p) => p.activo).reduce((s, p) => s + p.precio * p.stock, 0);
 
   // Productos con pedidos sin terminar: no se pueden borrar (el cliente está esperando su entrega)
@@ -63,7 +66,7 @@ export function Productos({ param, go }) {
     const m = {};
     [...orders].filter((o) => o.estado !== 'cancelado').sort((a, b) => a.creado.localeCompare(b.creado)).forEach((o) => o.items.forEach((i) => {
       const entregado = o.historial?.find((h) => h.estado === 'entregado')?.fecha;
-      m[i.id] = { folio: o.folio, estado: o.estado, fecha: entregado || o.creado, precio: i.precio, qty: i.qty, total: o.total, directa: o.entrega_id === 'directa', comprador: o.nombre };
+      m[i.id] = { folio: o.folio, estado: o.estado, fecha: entregado || o.creado, precio: i.precio, qty: i.qty, total: o.total, anticipo: o.anticipo ? Number(o.anticipo) : null, pago: o.pago, directa: o.entrega_id === 'directa', comprador: o.nombre };
     }));
     return m;
   }, [orders]);
@@ -124,7 +127,7 @@ export function Productos({ param, go }) {
         </button>
       </div>
       <Chips label="Filtro" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' },
-        ...Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label })), { value: 'agotados', label: 'Agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
+        ...Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label })), { value: 'apartados', label: 'Apartados' }, { value: 'agotados', label: 'Agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
 
       {selMode && (
         <div className="sel-bar" role="region" aria-label="Productos seleccionados">
@@ -221,7 +224,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
   const { refresh, notify } = useAdmin();
   const [f, setF] = useState(initial);
   const bloqueado = !!producto && esUnicoVendido(producto);
-  const [vender, setVender] = useState(!!initial._vender);
+  const [vender, setVender] = useState(initial._vender ? 'vendido' : null); // 'vendido' | 'apartado'
   const [deshacer, setDeshacer] = useState(false);
   const toggleVisible = async () => {
     setBusy(true);
@@ -316,17 +319,18 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
   };
 
   return (
-    <Sheet open onClose={onClose} title={bloqueado ? 'Producto vendido' : f.id ? 'Editar producto' : 'Nuevo producto'} wide>
+    <Sheet open onClose={onClose} title={bloqueado ? (venta && !['entregado', 'cancelado'].includes(venta.estado) ? 'Producto apartado' : 'Producto vendido') : f.id ? 'Editar producto' : 'Nuevo producto'} wide>
       {bloqueado && (
         <div className={`sold-banner ${venta && venta.estado !== 'entregado' ? 'apartado' : ''}`}>
           <I.Lock size={20} />
           <div className="grow">
             {venta && venta.estado !== 'entregado'
-              ? <><b>Apartado en el pedido {venta.folio}</b><small>Se bloquea mientras el pedido está en curso. Si se cancela, vuelve a estar disponible.</small></>
+              ? <><b>Apartado · folio {venta.folio}{venta.directa && venta.comprador && !/^Apartado|^Venta directa/.test(venta.comprador) ? ` · ${venta.comprador}` : ''}</b>
+                  <small>{venta.anticipo ? <>Anticipo {money(venta.anticipo)} · <b className="resta">Le resta {money(venta.total - venta.anticipo)}</b> de {money(venta.total)}</> : `Total ${money(venta.total)} · sin anticipo registrado`}. Si se cancela, vuelve a estar disponible.</small></>
               : <><b>Vendido{venta ? ` el ${fmtDateTime(venta.fecha)}` : ''}</b>
                   <small>{venta ? `${venta.qty} × ${money(venta.precio)} · folio ${venta.folio}${venta.directa && venta.comprador && !/^Venta directa/.test(venta.comprador) ? ` · ${venta.comprador}` : ''}` : 'Registro de venta'} · Producto único: queda como registro y ya no se puede modificar ni eliminar.</small></>}
           </div>
-          {venta && <button className="btn ghost sm" onClick={() => { onClose(); go('pedidos'); }}>Ver pedidos</button>}
+          {venta && !(venta.directa && venta.estado !== 'entregado') && <button className="btn ghost sm" onClick={() => { onClose(); go('pedidos'); }}>Ver pedidos</button>}
         </div>
       )}
       <fieldset className="plain-fs" disabled={bloqueado}>
@@ -399,6 +403,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
             <div className="row2"><button className="btn ghost" onClick={() => setDeshacer(false)}>No</button><button className="btn" disabled={busy} onClick={deshacerVenta}>Sí, deshacer</button></div></div>
         ) : (
           <div className="sheet-actions sold-actions">
+            {venta?.directa && !['entregado', 'cancelado'].includes(venta.estado) && <ApartadoAcciones venta={venta} onDone={onClose} />}
             <button className="btn ghost" disabled={busy} onClick={toggleVisible}>{producto.activo ? 'Ocultar de la tienda' : 'Mostrar en la tienda'}</button>
             {venta?.directa && venta.estado === 'entregado' && <button className="btn ghost danger" onClick={() => setDeshacer(true)}>Deshacer venta</button>}
             <button className="btn" onClick={onClose}>Cerrar</button>
@@ -409,13 +414,14 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
           <div className="row2"><button className="btn ghost" onClick={() => setConfirmDel(false)}>No</button><button className="btn" disabled={busy} onClick={remove}>Sí, eliminar</button></div></div>
       ) : (
         <div className="sheet-actions editor-actions">
-          {f.id && producto?.stock > 0 && <button className="btn ea-sec ea-vender" onClick={() => setVender(true)}><I.Check size={17} /><span className="ea-l">Marcar como vendido</span><span className="ea-c">Vendido</span></button>}
+          {f.id && producto?.stock > 0 && <button className="btn ea-sec ea-vender" onClick={() => setVender('vendido')}><I.Check size={17} /><span className="ea-l">Marcar como vendido</span><span className="ea-c">Vendido</span></button>}
+          {f.id && producto?.stock > 0 && <button className="btn ea-sec ea-apartar" onClick={() => setVender('apartado')}><I.Clock size={17} /><span className="ea-l">Apartar</span><span className="ea-c">Apartar</span></button>}
           {f.id && producto && <button className="btn ea-sec" onClick={() => onEtiqueta(producto)}><I.Qr size={17} /><span className="ea-l">Etiqueta QR</span><span className="ea-c">Etiqueta</span></button>}
           {f.id ? <button className="btn ea-sec ea-borrar" onClick={() => setConfirmDel(true)}><I.Trash size={17} /><span>Eliminar</span></button> : <button className="btn ea-sec" onClick={onClose}>Cancelar</button>}
           <button className="btn ea-main" disabled={busy || uploading} onClick={save}>{busy ? 'Guardando…' : f.id ? 'Guardar cambios' : 'Publicar'}</button>
         </div>
       )}
-      {vender && <VentaSheet producto={producto} onClose={() => setVender(false)} onDone={() => { setVender(false); onClose(); }} />}
+      {vender && <VentaSheet producto={producto} modoInicial={vender} onClose={() => setVender(null)} onDone={() => { setVender(null); onClose(); }} />}
     </Sheet>
   );
 }
@@ -431,43 +437,110 @@ function EtiquetaVenta({ p, v }) {
 }
 
 /** Registrar una venta hecha fuera de la tienda (en persona, Marketplace, WhatsApp…) */
-export function VentaSheet({ producto, onClose, onDone }) {
+export function VentaSheet({ producto, onClose, onDone, modoInicial = 'vendido' }) {
   const { refresh, notify } = useAdmin();
   const unico = producto.stock === 1;
-  const [f, setF] = useState({ qty: '1', precio: String(producto.precio), pago: 'efectivo', comprador: '', nota: '' });
+  const [modo, setModo] = useState(modoInicial); // 'vendido' | 'apartado'
+  const apartar = modo === 'apartado';
+  const [f, setF] = useState({ qty: '1', precio: String(producto.precio), pago: 'efectivo', comprador: '', nota: '', anticipo: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const qty = Math.max(1, Math.min(producto.stock, parseInt(f.qty, 10) || 1));
   const precio = Number(f.precio) || 0;
+  const total = Math.round(precio * qty * 100) / 100;
+  const anticipo = f.anticipo === '' ? Math.ceil(total / 2) : Number(f.anticipo) || 0;
+  const resta = Math.max(0, total - anticipo);
   const registrar = async () => {
     setErr('');
-    if (!(precio > 0)) return setErr('Escribe el precio al que se vendió.');
+    if (!(precio > 0)) return setErr(`Escribe el precio al que se ${apartar ? 'apartó' : 'vendió'}.`);
+    if (apartar && !(anticipo > 0)) return setErr('Escribe cuánto te dejaron de anticipo.');
+    if (apartar && anticipo >= total) return setErr('El anticipo cubre todo el precio: mejor elige “Vendido”.');
     setBusy(true);
-    const { data, error } = await sb.rpc('fg_venta_directa', { p_producto: producto.id, p_qty: qty, p_precio: precio, p_pago: f.pago,
-      p_comprador: cleanText(f.comprador, 80), p_nota: cleanText(f.nota, 200) });
+    const base = { p_producto: producto.id, p_qty: qty, p_precio: precio, p_pago: f.pago, p_comprador: cleanText(f.comprador, 80), p_nota: cleanText(f.nota, 200) };
+    const { data, error } = apartar
+      ? await sb.rpc('fg_apartar_directo', { ...base, p_anticipo: anticipo })
+      : await sb.rpc('fg_venta_directa', base);
     setBusy(false);
     if (error) return setErr(errMsg(error));
-    notify(`Venta registrada · folio ${data}`); refresh(); onDone();
+    notify(apartar ? `Apartado registrado · le resta ${money(resta)} · folio ${data}` : `Venta registrada · folio ${data}`); refresh(); onDone();
   };
   return (
-    <Sheet open onClose={onClose} title="Marcar como vendido">
+    <Sheet open onClose={onClose} title={apartar ? 'Apartar artículo' : 'Marcar como vendido'}>
+      <Chips wrap label="Tipo" value={modo} onChange={setModo} options={[{ value: 'vendido', label: 'Vendido (pagó todo)' }, { value: 'apartado', label: 'Apartado (dejó anticipo)' }]} />
       <div className="venta-prod"><Img src={producto.imagenes[0]} alt="" className="thumb sm" /><div><b>{producto.nombre}</b><small className="muted">{unico ? 'Pieza única' : `${producto.stock} piezas disponibles`}</small></div></div>
       <div className="row2">
-        <Field label="Piezas vendidas">{unico ? <input className="input" value="1" disabled /> :
+        <Field label={apartar ? 'Piezas' : 'Piezas vendidas'}>{unico ? <input className="input" value="1" disabled /> :
           <input className="input" inputMode="numeric" value={f.qty} onChange={(e) => setF({ ...f, qty: e.target.value.replace(/\D/g, '').slice(0, 3) })} />}</Field>
         <Field label="Precio por pieza" hint={precio !== Number(producto.precio) ? `Precio publicado: ${money(producto.precio)}` : 'Cámbialo si negociaste otro precio'}>
           <input className="input" inputMode="decimal" value={f.precio} onChange={(e) => setF({ ...f, precio: e.target.value.replace(/[^\d.]/g, '').slice(0, 10) })} /></Field>
       </div>
-      <label className="lbl">¿Cómo te pagaron?</label>
-      <Chips wrap label="Pago" value={f.pago} onChange={(v) => setF({ ...f, pago: v })} options={[{ value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }]} />
+      {apartar && (
+        <Field label="Anticipo que te dejaron" hint={`Sugerido: la mitad (${money(Math.ceil(total / 2))}). Puedes poner cualquier cantidad.`}>
+          <input className="input big" inputMode="decimal" placeholder={String(Math.ceil(total / 2))} value={f.anticipo}
+            onChange={(e) => setF({ ...f, anticipo: e.target.value.replace(/[^\d.]/g, '').slice(0, 10) })} /></Field>
+      )}
+      <label className="lbl">{apartar ? '¿Cómo te pagaron el anticipo?' : '¿Cómo te pagaron?'}</label>
+      <Chips wrap label="Pago" value={f.pago} onChange={(v) => setF({ ...f, pago: v })} options={[{ value: 'efectivo', label: 'Efectivo' }, { value: 'transferencia', label: 'Transferencia' }, ...(apartar ? [{ value: 'tarjeta', label: 'Tarjeta' }] : [])]} />
       <div className="row2">
         <Field label="Comprador (opcional)"><input className="input" maxLength={80} value={f.comprador} onChange={(e) => setF({ ...f, comprador: e.target.value })} placeholder="Ej. Laura" /></Field>
         <Field label="Nota (opcional)"><input className="input" maxLength={200} value={f.nota} onChange={(e) => setF({ ...f, nota: e.target.value })} placeholder="Ej. vendido por Marketplace" /></Field>
       </div>
-      <div className="summary"><div className="sum-row total"><span>Total de la venta</span><span>{money(precio * qty)}</span></div></div>
-      {unico && <p className="warn-box"><I.Lock size={16} /> Es una pieza única: al registrarla quedará como <b>vendida</b> y ya no se podrá modificar ni eliminar (sólo ocultar, o deshacer la venta si fue un error).</p>}
+      <div className="summary">
+        {apartar ? (<>
+          <div className="sum-row"><span>Precio total</span><span>{money(total)}</span></div>
+          <div className="sum-row"><span>Anticipo</span><span>− {money(anticipo)}</span></div>
+          <div className="sum-row total apartado-hoy"><span>Le resta por pagar</span><span>{money(resta)}</span></div>
+        </>) : <div className="sum-row total"><span>Total de la venta</span><span>{money(total)}</span></div>}
+      </div>
+      {apartar ? <p className="hint">El artículo se aparta (deja de estar a la venta) y sin fecha límite. Cuando te liquiden, ábrelo y toca <b>“Ya me liquidó”</b>.</p>
+      : unico && <p className="warn-box"><I.Lock size={16} /> Es una pieza única: al registrarla quedará como <b>vendida</b> y ya no se podrá modificar ni eliminar (sólo ocultar, o deshacer la venta si fue un error).</p>}
       {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
-      <div className="row2 sheet-actions"><button className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn sold-btn" disabled={busy} onClick={registrar}>{busy ? 'Registrando…' : `Registrar venta (${money(precio * qty)})`}</button></div>
+      <div className="row2 sheet-actions"><button className="btn ghost" onClick={onClose}>Cancelar</button><button className="btn sold-btn" disabled={busy} onClick={registrar}>{busy ? 'Registrando…' : apartar ? `Apartar (anticipo ${money(anticipo)})` : `Registrar venta (${money(total)})`}</button></div>
     </Sheet>
+  );
+}
+
+/** Apartado hecho desde el panel: liquidar, cambiar el anticipo (abonos) o cancelar */
+function ApartadoAcciones({ venta, onDone }) {
+  const { refresh, notify } = useAdmin();
+  const [paso, setPaso] = useState(null); // 'liquidar' | 'anticipo' | 'cancelar'
+  const [monto, setMonto] = useState(venta.anticipo ? String(venta.anticipo) : '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const resta = venta.total - (venta.anticipo || 0);
+  const guardar = async (patch, ok) => {
+    setBusy(true); setErr('');
+    const { error } = await sb.from('fg_pedidos').update(patch).eq('folio', venta.folio);
+    setBusy(false);
+    if (error) return setErr(errMsg(error));
+    notify(ok); refresh(); onDone();
+  };
+  const nuevoAnticipo = Number(monto) || 0;
+  return (
+    <div className="apartado-acc">
+      {paso === 'liquidar' ? (
+        <div className="confirm-bar"><p>¿Ya te pagaron los <b>{money(resta)}</b> que restaban? El artículo quedará como <b>vendido</b>.</p>
+          <div className="row2"><button className="btn ghost" onClick={() => setPaso(null)}>No</button>
+            <button className="btn sold-btn" disabled={busy} onClick={() => guardar({ estado: 'entregado' }, `Apartado liquidado: ${venta.folio} quedó como vendido`)}>Sí, ya me liquidó</button></div></div>
+      ) : paso === 'anticipo' ? (
+        <div className="confirm-bar">
+          <Field label="Total que te han dado (anticipo + abonos)" hint={nuevoAnticipo > 0 && nuevoAnticipo < venta.total ? `Le restarían ${money(venta.total - nuevoAnticipo)}` : `Debe ser menor a ${money(venta.total)}`}>
+            <input className="input big" inputMode="decimal" autoFocus value={monto} onChange={(e) => setMonto(e.target.value.replace(/[^\d.]/g, '').slice(0, 10))} /></Field>
+          <div className="row2"><button className="btn ghost" onClick={() => setPaso(null)}>Cancelar</button>
+            <button className="btn" disabled={busy || !(nuevoAnticipo > 0 && nuevoAnticipo < venta.total)}
+              onClick={() => guardar({ anticipo: Math.round(nuevoAnticipo * 100) / 100 }, `Anticipo actualizado: le resta ${money(venta.total - nuevoAnticipo)}`)}>Guardar</button></div></div>
+      ) : paso === 'cancelar' ? (
+        <div className="confirm-bar"><p>¿Cancelar el apartado {venta.folio}? El artículo vuelve a estar <b>a la venta</b>. Si te dejaron anticipo, acuérdate de devolverlo o acordarlo con el cliente.</p>
+          <div className="row2"><button className="btn ghost" onClick={() => setPaso(null)}>No</button>
+            <button className="btn danger-solid" disabled={busy} onClick={() => guardar({ estado: 'cancelado', nota_admin: 'Apartado cancelado desde el panel' }, 'Apartado cancelado: el artículo vuelve a estar a la venta')}>Sí, cancelar</button></div></div>
+      ) : (
+        <div className="apartado-btns">
+          <button className="btn sold-btn" onClick={() => setPaso('liquidar')}><I.Check size={18} /> Ya me liquidó ({money(resta)})</button>
+          <button className="btn ghost" onClick={() => setPaso('anticipo')}><I.Pencil size={16} /> {venta.anticipo ? 'Cambiar anticipo / abono' : 'Registrar anticipo'}</button>
+          <button className="btn ghost danger" onClick={() => setPaso('cancelar')}>Cancelar apartado</button>
+        </div>
+      )}
+      {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
+    </div>
   );
 }
