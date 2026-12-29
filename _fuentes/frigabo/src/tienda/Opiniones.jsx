@@ -23,15 +23,16 @@ export function Estrellas({ n, size = 16 }) {
   );
 }
 
-function Opinion({ r, conProducto }) {
+function Opinion({ r, conProducto, compacta }) {
   return (
-    <li className="opinion">
+    <li className={`opinion ${compacta ? 'compacta' : ''}`}>
       <div className="op-head">
         <span className="op-avatar" aria-hidden="true">{r.nombre.trim()[0]?.toUpperCase()}</span>
         <div className="grow"><b>{r.nombre}</b><small className="muted">{fecha(r.creado)}</small></div>
         <Estrellas n={r.estrellas} size={14} />
       </div>
       <p>{r.texto}</p>
+      {compacta && r.producto_nombre && <small className="op-compro">Compró {r.producto_nombre}</small>}
       {conProducto && r.producto_nombre && (
         <div className="op-prod"><Img src={r.producto_imagen} alt="" className="thumb xs" /><small className="muted">Compró {r.producto_nombre}</small></div>
       )}
@@ -72,15 +73,15 @@ export function OpinionesTienda({ go }) {
   const n = d.todas.length;
   return (
     <section className="confianza" aria-label="Opiniones de nuestros clientes">
-      <div className="conf-head">
-        <div className="conf-score"><strong>{prom.toFixed(1)}</strong><Estrellas n={prom} size={18} /></div>
-        <div className="grow">
-          <h2>Clientes felices con Fri &amp; Gabo</h2>
-          <small>{n === 1 ? '1 opinión' : `${n} opiniones`} de personas que ya nos compraron</small>
-        </div>
+      <h2 className="conf-titulo">Opiniones de nuestros clientes</h2>
+      <div className="conf-fila">
+        <button className="conf-score" onClick={() => go('/opiniones')} aria-label={`Calificación ${prom.toFixed(1)} de 5, ${n} opiniones. Ver todas`}>
+          <strong>{prom.toFixed(1)}</strong>
+          <Estrellas n={prom} size={13} />
+          <small>{n === 1 ? '1 opinión' : `${n} opiniones`}</small>
+        </button>
+        <ul className="op-list conf-cards">{d.ultimas.map((r) => <Opinion key={r.id} r={r} compacta />)}</ul>
       </div>
-      <ul className="op-list carrusel">{d.ultimas.map((r) => <Opinion key={r.id} r={r} conProducto />)}</ul>
-      {n > d.ultimas.length && <button className="btn ghost sm conf-mas" onClick={() => go('/opiniones')}>Ver las {n} opiniones <I.Arrow size={16} /></button>}
     </section>
   );
 }

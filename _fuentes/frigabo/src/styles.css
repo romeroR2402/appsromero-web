@@ -589,13 +589,19 @@ html[data-tema="navidad"] .app { background: transparent; }
 .ok-icon { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--ok-bg); color: var(--ok); }
 .ok-icon.neutral { background: var(--surface-2); color: #f5b301; }
 
-/* Opiniones de la tienda, hasta arriba del inicio */
-.confianza { margin: 14px 0 6px; padding: 14px; border-radius: var(--r); background: linear-gradient(135deg, #fff8e1, var(--surface) 70%); border: 1px solid #f5e2a8; }
-.conf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.conf-score { display: grid; justify-items: center; gap: 2px; padding: 6px 10px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); flex: none; }
-.conf-score strong { font-family: var(--font-display); font-size: 28px; line-height: 1; }
-.conf-head h2 { font-size: 17px; margin: 0; line-height: 1.2; }
-.conf-head small { color: var(--ink-2); font-size: 13px; }
-.confianza .op-list.carrusel .opinion { box-shadow: var(--shadow); border-color: transparent; }
-.conf-mas { margin-top: 10px; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .confianza { background: var(--surface); border-color: var(--line); } }
+/* Opiniones de la tienda, hasta arriba del inicio: título arriba, puntuación y tarjetas en una fila */
+.confianza { margin: 12px 0 4px; }
+.conf-titulo { font-size: 16px; margin: 0 0 8px; }
+.conf-fila { display: flex; gap: 10px; align-items: stretch; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px 2px 6px; }
+.conf-fila::-webkit-scrollbar { display: none; }
+.conf-score { flex: none; display: grid; align-content: center; justify-items: center; gap: 3px; width: 92px; padding: 8px 6px; border-radius: 14px;
+  background: #fff8e1; border: 1px solid #f5e2a8; color: var(--ink); scroll-snap-align: start; }
+.conf-score strong { font-family: var(--font-display); font-size: 26px; line-height: 1; }
+.conf-score small { font-size: 11px; color: var(--ink-2); }
+.conf-cards { display: contents; }
+.opinion.compacta { flex: 0 0 240px; padding: 10px 12px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 2px; }
+.opinion.compacta .op-head { gap: 8px; }
+.opinion.compacta .op-avatar { width: 28px; height: 28px; font-size: 13px; }
+.opinion.compacta p { margin: 6px 0 0; font-size: 14px; line-height: 1.35; flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.op-compro { display: block; margin-top: 6px; font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .conf-score { background: var(--surface-2); border-color: var(--line); } }
