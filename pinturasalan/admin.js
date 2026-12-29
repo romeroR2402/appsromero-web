@@ -23,7 +23,7 @@ async function obras(){OBRAS=await q(sb.from('pa_obras').select('*').order('crea
 const elige=(op,v,d)=>`<select ${d} aria-label="Estado">${Object.entries(op).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('')}</select>`;
 function pintaObras(){const R=OBRAS.filter(o=>!o.muestra),b=$('oq').value.trim().toLowerCase(),L=R.filter(o=>!b||o.titulo.toLowerCase().includes(b));$('mu').hidden=R.length===OBRAS.length;
  document.querySelector('[data-t=obras]').textContent=`Obras (${R.length})`;
- $('list').innerHTML=L.map(w=>`<div class="row"><img src="${esc(foto(w.mini||w.foto))}" alt=""><div><h3>${esc(w.titulo)}</h3><p class="soft">${money(w.precio)}, ${esc(medidas(w))}${w.publicada?'':', oculta'}</p></div><div class="acts">${elige(ESTADO,w.estado,`data-e="${esc(w.id)}"`)}<button class="ghost" data-ed="${esc(w.id)}">Editar</button><button class="ghost" data-del="${esc(w.id)}">Borrar</button></div></div>`).join('')||`<p class="vacio">${R.length?'Ninguna obra con ese título.':'Todavía no hay obras tuyas. Sube la primera con el formulario.'}</p>`}
+ $('list').innerHTML=L.map(w=>`<div class="row"><img src="${esc(foto(w.mini||w.foto))}" alt=""><div><h3>${esc(w.titulo)}</h3><p class="soft">${money(w.precio)}, ${esc(medidas(w)||'faltan medidas')}${w.publicada?'':', oculta'}</p></div><div class="acts">${elige(ESTADO,w.estado,`data-e="${esc(w.id)}"`)}<button class="ghost" data-ed="${esc(w.id)}">Editar</button><button class="ghost" data-del="${esc(w.id)}">Borrar</button></div></div>`).join('')||`<p class="vacio">${R.length?'Ninguna obra con ese título.':'Todavía no hay obras tuyas. Sube la primera con el formulario.'}</p>`}
 const T={aT:'titulo',aX:'descripcion',aK:'tecnica',aS:'soporte',aE:'estilo',aM:'tema',aC:'serie'},N={aP:'precio',aY:'anio',aW:'ancho_cm',aA:'alto_cm',aG:'fondo_cm'},C={kF:'firmada',kC:'certificado',kM:'enmarcada',kL:'lista_colgar',kP:'publicada'};
 function form(w){edit=w||null;principal=null;previa=w?foto(w.foto):'';dets=(w?.detalles||[]).map(p=>({p}));$('fA').reset();$('aH').textContent=w?'Editar obra':'Subir obra';$('aB').textContent=w?'Guardar cambios':'Publicar';$('aN').hidden=!w;$('aImg').hidden=!previa;if(previa)$('aImg').src=previa;
  if(w){for(const i in T)$(i).value=w[T[i]]||'';for(const i in N)$(i).value=w[N[i]]??'';for(const i in C)$(i).checked=w[C[i]];$('aZ').value=w.estado}pintaDets();fail('aErr','')}
@@ -38,7 +38,8 @@ $('aDs').onclick=e=>{if(e.target.dataset.q){dets.splice(+e.target.dataset.q,1);p
 $('aN').onclick=()=>form();$('oq').oninput=pintaObras;
 $('fA').onsubmit=e=>{e.preventDefault();const v=i=>$(i).value.trim();
  if(!principal&&!edit)return fail('aErr','Agrega la foto de la obra.','aF');if(!v('aT'))return fail('aErr','Escribe el título.','aT');
- for(const[i,m]of[['aP','Escribe el precio.'],['aW','Escribe el ancho en centímetros.'],['aA','Escribe el alto en centímetros.']])if(!(+v(i)>0))return fail('aErr',m,i);
+ for(const[i,m]of[['aP','Revisa el precio.'],['aW','Revisa el ancho.'],['aA','Revisa el alto.']])if($(i).validity.badInput||v(i)&&!(+v(i)>0))return fail('aErr',m,i);
+ if(!v('aW')!==!v('aA'))return fail('aErr','Escribe las dos medidas, ancho y alto.',v('aW')?'aA':'aW');
  if(v('aY')&&!(+v('aY')>=1900&&+v('aY')<=2100))return fail('aErr','Revisa el año.','aY');if(v('aG')&&!(+v('aG')>0))return fail('aErr','Revisa el grosor.','aG');
  fail('aErr','');const ant=edit,nuevas=[];
  espera($('aB'),async()=>{$('aB').textContent='Guardando…';try{
