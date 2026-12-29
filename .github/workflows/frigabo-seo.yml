@@ -1,0 +1,31 @@
+# Regenera las páginas de Fri & Gabo para buscadores (una por producto, catálogo y sitemap)
+# con los productos actuales de la tienda. Sólo lee datos públicos (llave publicable).
+name: Fri & Gabo · páginas para Google
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # cada 6 horas
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  pages: write
+concurrency: { group: frigabo-seo, cancel-in-progress: false }
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Generar páginas
+        run: node _fuentes/frigabo/seo/generar.mjs frigabo
+      - name: Publicar si cambió algo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A frigabo/p frigabo/catalogo frigabo/sitemap.xml
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git -c user.name="frigabo-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Fri & Gabo: actualizar páginas para buscadores"
+          git push
+          # Los cambios hechos con el token de Actions no disparan solos la publicación de Pages
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true

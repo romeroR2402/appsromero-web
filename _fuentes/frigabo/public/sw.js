@@ -1,6 +1,6 @@
 // Service worker de la tienda Fri & Gabo: guarda código, letras y fotos para que abra rápido.
 // Nunca guarda datos privados: pedidos, cuenta y catálogo siempre se piden en vivo a Supabase.
-const CACHE = 'fg-tienda-v2';
+const CACHE = 'fg-tienda-v3';
 const FOTOS = 'fg-fotos-v1';
 const MAX_FOTOS = 250;
 
@@ -16,7 +16,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Página: primero la red (siempre la versión nueva); sin conexión, la guardada
-  if (req.mode === 'navigate' && url.origin === location.origin && !url.pathname.endsWith('admin.html')) {
+  // Sólo la tienda en sí (…/frigabo/ o index.html); las páginas de producto y el catálogo para buscadores van directo a la red
+  const raiz = new URL('./', self.registration.scope).pathname;
+  if (req.mode === 'navigate' && url.origin === location.origin && (url.pathname === raiz || url.pathname === raiz + 'index.html')) {
     e.respondWith(fetch(req).then((r) => { const c = r.clone(); caches.open(CACHE).then((x) => x.put('./', c)); return r; }).catch(() => caches.match('./')));
     return;
   }

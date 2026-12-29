@@ -70,6 +70,7 @@ export default function App() {
       <footer className={`site-footer ${['p', 'carrito', 'checkout'].includes(seg[0]) ? 'hide-mobile' : ''}`}>
         <span>© {new Date().getFullYear()} Fri &amp; Gabo · Todo a un clic</span>
         <nav aria-label="Legal">
+          <a href="./catalogo/">Catálogo</a>
           <button onClick={() => go('/privacidad')}>Aviso de privacidad</button>
           <button onClick={() => go('/mis-datos')}>Mis datos</button>
           <button onClick={() => go('/seguridad')}>Compra segura</button>

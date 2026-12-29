@@ -15,6 +15,11 @@ export function ProductScreen({ id, go, back }) {
   const [talla, setTalla] = useState();
   const [qty, setQty] = useState(1);
   useEffect(() => { if (p) { setColor((c) => c ?? p.colores[0]); setTalla((t) => t ?? p.tallas[0]); } }, [p]);
+  useEffect(() => {
+    if (!p) return undefined;
+    const antes = document.title; document.title = `${p.nombre} | Fri & Gabo`;
+    return () => { document.title = antes; };
+  }, [p?.nombre]);
   if (loading) return <div className="screen"><Spinner /></div>;
   if (!p) return <div className="screen"><Header title="" onBack={back} /><Empty title="Producto no disponible" text="Puede que ya se haya vendido." /></div>;
   const soldOut = p.stock === 0;

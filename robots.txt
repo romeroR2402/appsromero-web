@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /frigabo/admin.html
+
+Sitemap: https://www.appsromero.com/frigabo/sitemap.xml
