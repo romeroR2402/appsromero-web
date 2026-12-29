@@ -8,10 +8,10 @@
 <meta name="theme-color" content="#111111">
 <meta property="og:title" content="Pinturas Alan"><meta property="og:description" content="Pinturas originales, directo del taller."><meta property="og:type" content="website"><meta property="og:url" content="https://www.appsromero.com/pinturasalan/"><meta property="og:image" content="https://www.appsromero.com/pinturasalan/alan/aurora.jpg">
 <link rel="icon" type="image/svg+xml" href="icono.svg">
-<link rel="stylesheet" href="estilo.css?v=2">
+<link rel="stylesheet" href="estilo.css?v=3">
 </head><body>
 <header><a class="logo" href="#inicio">Pinturas Alan</a><a class="btn ghost" href="#obras">Ver obras</a><button id="mb" aria-expanded="false" aria-controls="menu">Menú</button></header>
-<nav id="menu" aria-label="Principal" hidden><a href="#inicio">Inicio</a><a href="#obras">Obras</a><a href="#pedir">Cómo pedir</a><a href="#preguntas">Preguntas</a></nav>
+<nav id="menu" aria-label="Principal" hidden><a href="#inicio">Inicio</a><a href="#obras">Obras</a><a href="#pedir">Cómo pedir</a><a href="#preguntas">Preguntas</a><a href="#comentarios">Comentarios</a></nav>
 
 <main id="tienda">
 <section class="hero"><canvas id="lienzo" aria-hidden="true"></canvas><div id="float"></div><h1>Pinturas originales, directo del taller</h1><p>Elige una obra única, deja tus datos y Alan te contacta.</p><a class="btn" href="#obras">Ver las obras</a></section>
@@ -22,6 +22,8 @@
 <section class="band" id="secPedir" style="padding-top:0"><h2>De la pared de Alan a la tuya</h2><ol class="steps"><li><span class="soft">(1)</span><h3>Elige la obra</h3><p>Revisa precio, medidas y cómo se vería en una sala.</p></li><li><span class="soft">(2)</span><h3>Deja tus datos</h3><p>Nombre, teléfono, correo y ciudad. No necesitas crear una cuenta.</p></li><li><span class="soft">(3)</span><h3>Alan te contacta</h3><p>Confirman juntos la forma de pago y la entrega.</p></li></ol></section>
 <section class="band faq" id="secSobre" style="padding-top:0" hidden><h2>Sobre Alan</h2><p id="sobre" style="white-space:pre-line;font-size:20px"></p></section>
 <section class="band faq" id="secFaq" style="padding-top:0"><h2>Preguntas frecuentes</h2><div><details open><summary>¿Cómo se paga?</summary><p>Alan te contacta y acuerdan la forma de pago. En la página no se cobra nada.</p></details><details><summary>¿Cómo recibo la pintura?</summary><p>La entrega se acuerda con Alan según tu ciudad y el tamaño de la obra.</p></details><details><summary>¿Hay más copias de cada obra?</summary><p>No. Cada pintura es original y única; cuando se vende, queda marcada como vendida.</p></details><details><summary>¿Qué significa “Apartada”?</summary><p>Que otra persona ya está acordando la compra con Alan.</p></details></div></section>
+<section class="band faq" id="secCom" style="padding-top:0"><div><h2>Comentarios</h2><p style="margin:16px 0 24px;color:#c4c4c0">Cuéntale a Alan qué te parecieron sus pinturas.</p>
+<div class="box"><form id="fC" novalidate><label>Tu nombre<input id="cN" maxlength="60" autocomplete="name"></label><label>Tu comentario<textarea id="cT" maxlength="600"></textarea></label><label class="miel" aria-hidden="true">No llenar<input id="cZ" tabindex="-1" autocomplete="off"></label><p class="soft">Tu nombre y tu comentario se verán aquí cuando Alan los apruebe. <button type="button" class="lnk" data-aviso>Aviso de privacidad</button></p><p class="err" id="cErr" role="alert" hidden></p><button id="cB">Enviar comentario</button></form><div id="cOk" hidden tabindex="-1"><h3>Gracias, Alan ya tiene tu comentario</h3><p style="margin-top:10px">Aparecerá en la página cuando lo apruebe.</p></div></div></div><div id="coms"></div></section>
 </main>
 
 <main id="ficha" class="band" hidden><a class="back" href="#obras">Volver a las obras</a><div class="detail"><div><img id="dImg" class="big" alt=""><div class="fotos" id="dF" hidden></div><div class="room"><svg viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true"><rect y="168" width="300" height="32" fill="#8a6f5a"/><rect y="165" width="300" height="4" fill="#efece6"/><ellipse cx="150" cy="183" rx="118" ry="7" fill="#695242"/><rect x="62" y="172" width="5" height="11" fill="#41202a"/><rect x="233" y="172" width="5" height="11" fill="#41202a"/><rect x="58" y="112" width="184" height="50" rx="9" fill="#f3e6dc"/><path d="M150 114v36" stroke="#d8c0b4"/><rect x="62" y="146" width="176" height="28" rx="6" fill="#fff6ee"/><path d="M150 147v26" stroke="#d8c0b4"/><rect x="48" y="130" width="22" height="45" rx="9" fill="#e6d2c6"/><rect x="230" y="130" width="22" height="45" rx="9" fill="#e6d2c6"/><rect x="76" y="124" width="26" height="24" rx="4" fill="#8f2439" transform="rotate(-9 89 136)"/></svg><img id="rImg" alt=""></div><p class="soft" style="margin-top:10px">Vista a escala sobre un sofá de 2 metros.</p></div>
@@ -31,9 +33,9 @@
 
 <footer class="band"><a class="huge" href="#obras">Elige la tuya</a><div><span>Pinturas Alan</span><a id="wa" class="back" hidden></a><button id="calma" aria-pressed="false">Pausar animación</button><button class="lnk" data-aviso>Aviso de privacidad</button><a class="back" href="admin.html">Panel de Alan</a></div></footer>
 <div id="toast" role="status" hidden></div>
-<dialog id="aviso" aria-labelledby="avT"><h2 id="avT" style="font-size:28px">Aviso de privacidad</h2><p>Pinturas Alan es responsable de los datos que escribes en el formulario: nombre, WhatsApp, correo, ciudad y mensaje.</p><p>Se usan solo para contactarte sobre la obra que elegiste y acordar la compra y la entrega. No se venden ni se usan para publicidad. Solo quien administra la página puede verlos.</p><p>Se guardan en el proveedor de base de datos Supabase. Puedes pedir ver, corregir o borrar tus datos respondiendo a Alan cuando te contacte<span id="avW"></span>.</p><form method="dialog"><button>Entendido</button></form></dialog>
+<dialog id="aviso" aria-labelledby="avT"><h2 id="avT" style="font-size:28px">Aviso de privacidad</h2><p>Pinturas Alan es responsable de los datos que escribes en el formulario: nombre, WhatsApp, correo, ciudad y mensaje.</p><p>Se usan solo para contactarte sobre la obra que elegiste y acordar la compra y la entrega. No se venden ni se usan para publicidad. Solo quien administra la página puede verlos.</p><p>Si dejas un comentario, tu nombre y lo que escribas se publican en la página cuando Alan lo aprueba. Puedes pedir que se borre.</p><p>Para contar las visitas se guarda en tu navegador un número al azar, y con él registramos la fecha y las obras que abres. No dice quién eres ni se comparte.</p><p>Se guardan en el proveedor de base de datos Supabase. Puedes pedir ver, corregir o borrar tus datos respondiendo a Alan cuando te contacte<span id="avW"></span>.</p><form method="dialog"><button>Entendido</button></form></dialog>
 <noscript><p class="band">Activa JavaScript para ver las obras.</p></noscript>
-<script src="config.js?v=2"></script>
-<script src="particulas.js?v=2"></script>
-<script src="tienda.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="particulas.js?v=3"></script>
+<script src="tienda.js?v=3"></script>
 </body></html>

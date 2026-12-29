@@ -65,3 +65,6 @@ fieldset.g{border:0;border-top:1px solid #4a4a48;margin:6px 0 0;padding:14px 0 0
 .vacio{padding:40px 0;color:var(--soft)}.dets{display:flex;flex-wrap:wrap;gap:8px}.dets span{position:relative}.dets img{width:72px;height:72px;object-fit:cover;border-radius:10px}.dets button{position:absolute;top:-8px;right:-8px;width:30px;min-height:30px;padding:0;font-size:16px}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}button:disabled{opacity:.55;cursor:wait}
 @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+
+.com{border-top:1px solid #4a4a48;padding:22px 0}.com p:first-child{font-size:20px;white-space:pre-line;overflow-wrap:anywhere}.com .soft{margin-top:10px}
+.cifras{grid-template-columns:1fr auto;gap:12px 20px;margin:18px 0 0}.cifras dd{text-align:right}.cifras dd,.num{font-size:24px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums}.row:has(.num){grid-template-columns:64px minmax(0,1fr) auto}.row:has(.num) img{width:64px;height:64px}

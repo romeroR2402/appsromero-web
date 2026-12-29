@@ -26,10 +26,13 @@ function ficha(w){cur=w;$('dImg').src=foto(w.foto);$('dImg').alt=w.titulo;$('rIm
  $('dD').innerHTML=[['Técnica',tec(w)],['Medidas',medidas(w)],['Año',w.anio],['Estilo',w.estilo],['Tema',w.tema],['Serie',w.serie],['Pieza','Original, única'],['Incluye',[w.firmada&&'firma de Alan',w.certificado&&'certificado de autenticidad',w.enmarcada&&'marco',w.lista_colgar&&'lista para colgar'].filter(Boolean).join(', ')]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
  const ok=w.estado===D&&!w.muestra;$('fP').hidden=!ok;$('no').hidden=ok;$('ok').hidden=true;fail('pErr','');
  $('noT').textContent=w.muestra?'Esta obra es de muestra':'Esta obra ya no está disponible';$('noX').textContent=w.muestra?'Está aquí mientras Alan sube sus pinturas. No se puede apartar.':'Mira las demás pinturas o vuelve pronto.'}
+// Conteo de visitas: número al azar por navegador. No cuenta a quien administra ni a programas automáticos.
+function visita(w){try{if(navigator.webdriver||localStorage.getItem('pa-admin')||w?.muestra)return;let v=localStorage.getItem('pa-v');if(!/^[a-f0-9]{32}$/.test(v||'')){v=[...crypto.getRandomValues(new Uint8Array(16))].map(n=>n.toString(16).padStart(2,'0')).join('');localStorage.setItem('pa-v',v)}api('rpc/pa_visita',{method:'POST',body:JSON.stringify({p_visitante:v,p_obra:w?.id||null})}).catch(()=>{})}catch{}}
+async function comentarios(){const L=await api('pa_comentarios?select=nombre,texto,creado&estado=eq.publicado&order=creado.desc&limit=50');$('coms').innerHTML=L.map(c=>`<article class="com"><p>${esc(c.texto)}</p><p class="soft">${esc(c.nombre)}, ${new Date(c.creado).toLocaleDateString('es-MX',{dateStyle:'long'})}</p></article>`).join('')||'<p class="soft">Todavía no hay comentarios. El tuyo puede ser el primero.</p>'}
 const menu=v=>{$('menu').hidden=!v;document.body.classList.toggle('open',v);$('mb').textContent=v?'Cerrar':'Menú';$('mb').setAttribute('aria-expanded',v)};
 function route(){menu(false);const h=location.hash.slice(1),w=h.startsWith('obra-')&&find(h.slice(5));
  $('ficha').hidden=!w;$('tienda').hidden=!!w;document.title=w?w.titulo+' · Pinturas Alan':'Pinturas Alan';
- if(w){ficha(w);scrollTo(0,0)}else{const t={obras:'secObras',pedir:'secPedir',preguntas:'secFaq'}[h];if(t)$(t).scrollIntoView();else{scrollTo(0,0);if(listo&&h.startsWith('obra-'))toast('Esa obra ya no está publicada')}}}
+ if(w){ficha(w);scrollTo(0,0);visita(w)}else{const t={obras:'secObras',pedir:'secPedir',preguntas:'secFaq',comentarios:'secCom'}[h];if(t)$(t).scrollIntoView();else{scrollTo(0,0);if(listo&&h.startsWith('obra-'))toast('Esa obra ya no está publicada')}}}
 
 $('mb').onclick=()=>menu($('menu').hidden);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('menu').hidden){menu(false);$('mb').focus()}});
@@ -47,11 +50,19 @@ $('fP').onsubmit=async e=>{e.preventDefault();const v=i=>$(i).value.trim();if(v(
  }catch(x){fail('pErr',x.code==='P0001'?x.message+'.':'No se pudo enviar. Revisa tu internet e inténtalo de nuevo.')}
  $('pB').disabled=false;$('pB').textContent='Enviar a Alan'};
 
+$('fC').onsubmit=async e=>{e.preventDefault();const n=$('cN').value.trim(),t=$('cT').value.trim();if($('cZ').value)return;
+ if(n.length<2)return fail('cErr','Escribe tu nombre.','cN');if(t.length<3)return fail('cErr','Escribe tu comentario.','cT');fail('cErr','');$('cB').disabled=true;
+ try{await api('rpc/pa_comentar',{method:'POST',body:JSON.stringify({p_nombre:n,p_texto:t})});$('fC').reset();$('fC').hidden=true;$('cOk').hidden=false;$('cOk').focus()}catch(x){fail('cErr',x.code==='P0001'?x.message+'.':'No se pudo enviar. Revisa tu internet e inténtalo de nuevo.')}
+ $('cB').disabled=false};
+
 if(arte){pinta=arte.cuadro($('puntos'),$('pImg'));let ve=false;new IntersectionObserver(e=>ve=e[0].isIntersecting,{threshold:.5}).observe($('stage'));
  setInterval(()=>{if(!auto||!ve||arte.quiet||document.hidden||$('stage').matches(':hover'))return;const a=[...$('names').children],i=a.findIndex(x=>x.dataset.n===sel);if(a.length>1)pick(a[(i+1)%a.length].dataset.n)},5000);
  const calma=v=>{arte.quiet=v;$('calma').textContent=v?'Activar animación':'Pausar animación';$('calma').setAttribute('aria-pressed',v);$('float').classList.toggle('still',v);if(!v)arte.wakeHero?.()};calma(arte.quiet);$('calma').onclick=()=>calma(!arte.quiet)}else $('calma').hidden=true;
+// Con el enlace directo a comentarios, mantiene la sección en su lugar mientras cargan las fotos de arriba
+if(location.hash==='#comentarios'){let fijo=true;for(const ev of['wheel','touchstart','pointerdown','keydown'])addEventListener(ev,()=>fijo=false,{once:true,passive:true});setTimeout(()=>fijo=false,8000);document.addEventListener('load',()=>{if(fijo&&listo&&location.hash==='#comentarios')$('secCom').scrollIntoView()},true)}
 $('pImg').crossOrigin='anonymous';$('secPick').hidden=true;
 
+comentarios().catch(()=>{$('coms').innerHTML='<p class="soft">No se pudieron cargar los comentarios.</p>'});visita();
 (async()=>{try{
  const [o,a]=await Promise.all([api('pa_obras?select=*&publicada=eq.true&order=creado.desc'),api('pa_ajustes?select=*').catch(()=>[])]);
  const reales=o.filter(w=>!w.muestra);OBRAS=reales.length?reales:o;listo=true;

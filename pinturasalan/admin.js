@@ -1,25 +1,25 @@
 // Panel de Pinturas Alan. Los permisos reales están en la base de datos (RLS); aquí solo se muestra lo que la cuenta puede hacer.
 {
 const sb=supabase.createClient(PA_URL,PA_KEY,{auth:{storageKey:'pa-admin'}});
-let yo,OBRAS=[],SOL=[],edit=null,principal=null,previa='',dets=[],tab='obras',reloj,ocio=Date.now();
+let yo,OBRAS=[],SOL=[],COM=[],RES=null,edit=null,principal=null,previa='',dets=[],tab='re',reloj,ocio=Date.now();
 const malo=e=>{const m=e?.message||String(e);if(/Invalid login/i.test(m))return'Correo o contraseña incorrectos.';if(/rate limit/i.test(m))return'Demasiados intentos. Espera unos minutos.';if(/should be different/i.test(m))return'La nueva contraseña debe ser distinta a la anterior.';if(/weak|pwned|leaked|easy to guess/i.test(m))return'Esa contraseña es muy común. Elige otra.';if(/Password should/i.test(m))return'Usa mayúsculas, minúsculas, números y un símbolo.';if(/fetch|network/i.test(m))return'Sin conexión. Revisa tu internet.';return m};
 const q=async p=>{const{data,error}=await p;if(error)throw error;return data};
 const clave=(a,b)=>a.length<8||!/[A-Za-z]/.test(a)||!/\d/.test(a)?'Usa al menos 8 caracteres, con letras y números.':a!==b?'Las contraseñas no coinciden.':'';
 const ver=x=>{for(const i of['login','nueva','panel'])$(i).hidden=i!==x;$('out').hidden=x==='login'};
 const espera=async(b,f)=>{b.disabled=true;try{return await f()}finally{b.disabled=false}};
 
-async function salir(m){clearInterval(reloj);yo=null;SOL=[];OBRAS=[];$('s-sol').innerHTML='';$('list').innerHTML='';await sb.auth.signOut({scope:'local'});ver('login');fail('lErr',m||'')}
+async function salir(m){clearInterval(reloj);yo=null;SOL=[];OBRAS=[];COM=[];RES=null;tab='re';$('s-sol').innerHTML='';$('lcom').innerHTML='';$('s-re').innerHTML='';$('list').innerHTML='';await sb.auth.signOut({scope:'local'});ver('login');fail('lErr',m||'')}
 async function entrar(){const{data:{session}}=await sb.auth.getSession();if(!session)return ver('login');
  try{const f=await q(sb.from('pa_admins').select('*').eq('user_id',session.user.id));if(!f[0])return salir('Esta cuenta no tiene acceso al panel.');yo=f[0]}catch(e){ver('login');return fail('lErr',malo(e))}
  if(yo.debe_cambiar)return ver('nueva');
  ver('panel');document.querySelector('[data-t=cu]').hidden=yo.rol!=='super';form();ocio=Date.now();await todo();clearInterval(reloj);
- reloj=setInterval(()=>{if(Date.now()-ocio>30*6e4)return salir('Se cerró la sesión por inactividad.');if(!document.hidden)solicitudes().catch(()=>{})},60000)}
-async function todo(){try{await Promise.all([obras(),solicitudes(),ajustes(),yo.rol==='super'?cuentas():0])}catch(e){toast(malo(e))}ir(tab)}
-function ir(t){tab=t;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===t);for(const s of['obras','sol','aj','cu'])$('s-'+s).hidden=s!==t}
+ reloj=setInterval(()=>{if(Date.now()-ocio>30*6e4)return salir('Se cerró la sesión por inactividad.');if(!document.hidden)for(const f of[solicitudes,comentarios,resumen])f().catch(()=>{})},60000)}
+async function todo(){try{await Promise.all([obras(),solicitudes(),ajustes(),comentarios(),resumen(),yo.rol==='super'?cuentas():0])}catch(e){toast(malo(e))}ir(tab)}
+function ir(t){tab=t;for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===t);for(const s of['re','obras','sol','com','aj','cu'])$('s-'+s).hidden=s!==t}
 for(const e of['pointerdown','keydown'])addEventListener(e,()=>ocio=Date.now());
 
 // Obras
-async function obras(){OBRAS=await q(sb.from('pa_obras').select('*').order('creado',{ascending:false}));pintaObras()}
+async function obras(){OBRAS=await q(sb.from('pa_obras').select('*').order('creado',{ascending:false}));pintaObras();pintaRes()}
 const elige=(op,v,d)=>`<select ${d} aria-label="Estado">${Object.entries(op).map(([k,l])=>`<option value="${k}"${k===v?' selected':''}>${l}</option>`).join('')}</select>`;
 function pintaObras(){const R=OBRAS.filter(o=>!o.muestra),b=$('oq').value.trim().toLowerCase(),L=R.filter(o=>!b||o.titulo.toLowerCase().includes(b));$('mu').hidden=R.length===OBRAS.length;
  document.querySelector('[data-t=obras]').textContent=`Obras (${R.length})`;
@@ -55,6 +55,22 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datas
  if(b.dataset.del){const w=OBRAS.find(o=>o.id===b.dataset.del);toast(`¿Borrar “${w.titulo}” para siempre?`,'Sí, borrar',async()=>{try{const r=await q(sb.from('pa_obras').delete().eq('id',w.id).select('id'));if(!r.length)throw new Error('No se pudo borrar.');sb.storage.from('pa-fotos').remove([w.foto,w.mini,...w.detalles].filter(Boolean));if(edit?.id===w.id)form();await obras();toast('Obra borrada')}catch(x){toast(malo(x))}})}};
 $('list').onchange=async e=>{const id=e.target.dataset.e;if(!id)return;try{await q(sb.from('pa_obras').update({estado:e.target.value}).eq('id',id).select());toast('Estado actualizado')}catch(x){toast(malo(x))}await obras().catch(()=>{})};
 $('muB').onclick=()=>toast('¿Borrar las obras de muestra?','Sí, borrar',async()=>{try{await q(sb.from('pa_obras').delete().eq('muestra',true).select('id'));await obras();toast('Muestras borradas')}catch(x){toast(malo(x))}});
+
+// Resumen
+async function resumen(){RES=await q(sb.rpc('pa_resumen'));pintaRes()}
+function pintaRes(){if(!RES)return;const R=OBRAS.filter(o=>!o.muestra),c=e=>R.filter(o=>o.estado===e).length,oc=R.filter(o=>!o.publicada).length,f=(t,L)=>`<div class="box"><h2 style="font-size:28px">${t}</h2><dl class="cifras">${L.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`;
+ const V=[...R].sort((a,b)=>(RES.obras[b.id]||0)-(RES.obras[a.id]||0));
+ $('s-re').innerHTML=`<div class="cols">${f('Visitas',[['Hoy',RES.hoy],['Últimos 7 días',RES.semana],['En total',RES.visitas],['Personas distintas',RES.personas]])}${f('Pinturas',[['En total',R.length],['Disponibles',c('disponible')],['Apartadas',c('apartada')],['Vendidas',c('vendida')],...(oc?[['Ocultas',oc]]:[])])}</div><p class="soft" style="margin:16px 0 34px">${RES.desde?`Se cuenta desde el ${new Date(RES.desde).toLocaleDateString('es-MX',{dateStyle:'long'})}.`:'Todavía no hay visitas contadas.'} Si alguien vuelve antes de 30 minutos, es la misma visita. Las tuyas no cuentan en el navegador donde tienes abierta tu sesión.</p>${V.length?`<h2 style="font-size:28px;margin-bottom:14px">Veces que abrieron cada pintura</h2>${V.map(w=>`<div class="row"><img src="${esc(foto(w.mini||w.foto))}" alt=""><h3>${esc(w.titulo)}</h3><span class="num">${RES.obras[w.id]||0}</span></div>`).join('')}`:''}`}
+
+// Comentarios
+const LINK='https://www.appsromero.com/pinturasalan/#comentarios';$('cL').value=LINK;$('cW').href='https://wa.me/?text='+encodeURIComponent('Hola, soy Alan. Me ayudaría mucho que me dejaras un comentario sobre mis pinturas: '+LINK);
+$('cL').onfocus=()=>$('cL').select();
+$('cC').onclick=async()=>{try{await navigator.clipboard.writeText(LINK);toast('Enlace copiado')}catch{$('cL').focus();toast('Mantén presionado el enlace para copiarlo')}};
+async function comentarios(){const antes=COM[0]?.id,D=await q(sb.from('pa_comentarios').select('*').order('creado',{ascending:false}).limit(300));if(antes&&D[0]?.id!==antes&&D.some(d=>d.id===antes))toast('Llegó un comentario nuevo');COM=D;pintaCom()}
+function pintaCom(){const n=COM.filter(c=>c.estado==='nuevo').length,E={nuevo:'Por aprobar',publicado:'Publicado',oculto:'Oculto'};document.querySelector('[data-t=com]').textContent=`Comentarios (${COM.length}${n?`, ${n} por aprobar`:''})`;
+ $('lcom').innerHTML=COM.map(c=>`<div class="order"><div><h3>${esc(c.nombre)}</h3><p class="soft">${new Date(c.creado).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})}, ${E[c.estado].toLowerCase()}</p><p style="white-space:pre-line;overflow-wrap:anywhere;margin-top:8px">${esc(c.texto)}</p></div><div class="acts" style="align-content:start">${c.estado==='publicado'?'':`<button data-p="${esc(c.id)}">Publicar</button>`}${c.estado==='oculto'?'':`<button class="ghost" data-o="${esc(c.id)}">Ocultar</button>`}<button class="ghost" data-x="${esc(c.id)}">Borrar</button></div></div>`).join('')||'<p class="vacio">Aún no hay comentarios. Manda el enlace para recibir los primeros.</p>'}
+$('lcom').onclick=async e=>{const d=e.target.dataset,id=d.p||d.o;if(id)try{const r=await q(sb.from('pa_comentarios').update({estado:d.p?'publicado':'oculto'}).eq('id',id).select('id'));if(!r.length)throw new Error('No se pudo guardar.');await comentarios();toast(d.p?'Comentario publicado':'Comentario oculto')}catch(x){toast(malo(x))}
+ if(d.x)toast('¿Borrar este comentario para siempre?','Sí, borrar',async()=>{try{const r=await q(sb.from('pa_comentarios').delete().eq('id',d.x).select('id'));if(!r.length)throw new Error('No se pudo borrar.');await comentarios();toast('Comentario borrado')}catch(x){toast(malo(x))}})};
 
 // Solicitudes
 const ES={nueva:'Nueva',contactada:'Contactada',apartada:'Apartada',vendida:'Vendida',cancelada:'Cancelada'};
