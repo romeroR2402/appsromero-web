@@ -4,6 +4,7 @@ import { cleanText } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet, StatusPill } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
+import { SeguimientoApartado } from './Seguimiento.jsx';
 import { guardarArchivo } from './etiquetasPdf.js';
 
 /** Celda CSV segura: comillas escapadas y sin fórmulas (= + - @) que Excel pudiera ejecutar. */
@@ -191,6 +192,9 @@ function PedidoDetalle({ o, onClose, go }) {
                 onClick={() => update({ estado: 'entregado' }, 'Pedido entregado')}><I.Check size={18} /> Marcar entregado</button>
               {o.pago === 'transferencia' && o.estado === 'pago_pendiente' && <p className="hint">Primero verifica el pago.</p>}
             </section>
+          )}
+          {!cerrado && !paq && o.anticipo && o.entrega_id !== 'directa' && (
+            <SeguimientoApartado venta={{ id: o.id, folio: o.folio, total: Number(o.total), anticipo: Number(o.anticipo) }} producto={{ nombre: o.items.map((i) => i.nombre).join(', ') }} />
           )}
           <div className="status-actions">
             {acciones.map((a) => <button key={a.label} className="btn sm" disabled={busy} onClick={a.run}>{a.label}</button>)}

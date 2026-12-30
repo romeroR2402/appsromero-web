@@ -653,3 +653,8 @@ html[data-tema="navidad"] .app { background: transparent; }
   :root:not([data-theme="light"]) .seg-cita.ok { background: #143823; }
   :root:not([data-theme="light"]) .seg-cita.pend { background: var(--surface-2); }
 }
+.seg-box p { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; }
+.seg-box .btn.full { margin: 8px 0 0; }
+.seg-box.retraso { border-color: #f0b44c; }
+.seg-box-alerta { background: #fff3dc; color: #7a4a00; padding: 8px 10px; border-radius: 10px; font-size: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg-box-alerta { background: #3a2d12; color: #ffd98a; } }

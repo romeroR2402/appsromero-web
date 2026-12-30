@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { citaTexto, etapaDe } from '../lib/seguimiento.js';
 import { AVISO_VERSION, CASO_TIPOS, ESTADOS, errMsg, fmtDateTime, fmtDay, money } from '../lib/db.js';
 import { AvisoCorto, ConsentimientoPendiente } from './Privacidad.jsx';
 import { useInstalarApp } from './Instalar.jsx';
@@ -265,10 +266,17 @@ export function PedidoScreen({ folio, go }) {
   const [casos, setCasos] = useState([]);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [caso, setCaso] = useState(false);
+  const [seg, setSeg] = useState(null); // rastreo de entrega del apartado (si la tienda lo activó)
   const load = useCallback(async () => {
     const { data } = await sb.from('fg_pedidos').select('*').eq('folio', folio).maybeSingle();
     setO(data);
-    if (data) { const c = await sb.from('fg_casos').select('*').eq('pedido_id', data.id).order('creado', { ascending: false }); setCasos(c.data || []); }
+    if (data) {
+      const [c, sg] = await Promise.all([
+        sb.from('fg_casos').select('*').eq('pedido_id', data.id).order('creado', { ascending: false }),
+        sb.from('fg_seguimientos').select('token,etapa,fecha,hora,lugar,aviso,retraso').eq('pedido_id', data.id).maybeSingle(),
+      ]);
+      setCasos(c.data || []); setSeg(sg.data || null);
+    }
   }, [folio]);
   useEffect(() => { if (ok) load(); }, [ok, load]);
 
@@ -298,10 +306,22 @@ export function PedidoScreen({ folio, go }) {
       <div className="order-hero">
         <h2 className="mono">{o.folio}</h2>
         <StatusPill s={o.estado} />
-        {activo && !paq && <p className="eta"><I.Clock size={16} /> Entrega <b>{fmtDay(o.dia)} · {o.horario}</b> {daysUntil(o.dia) && `(${daysUntil(o.dia)})`}</p>}
+        {activo && !paq && (seg?.fecha
+          ? <p className="eta"><I.Clock size={16} /> Entrega <b>{fmtDay(seg.fecha)}{seg.hora && ` · ${seg.hora}`}</b> {daysUntil(seg.fecha) && `(${daysUntil(seg.fecha)})`}</p>
+          : <p className="eta"><I.Clock size={16} /> Entrega <b>{fmtDay(o.dia)} · {o.horario}</b> {daysUntil(o.dia) && `(${daysUntil(o.dia)})`}</p>)}
         {activo && paq && <p className="eta"><I.Box size={16} /> Envío por paquetería</p>}
       </div>
-      <Timeline o={o} />
+      <Timeline o={seg?.fecha ? { ...o, dia: seg.fecha, horario: seg.hora || o.horario } : o} />
+
+      {seg && activo && (
+        <section className={`box seg-box ${seg.retraso ? 'retraso' : ''}`}>
+          <div className="box-head"><I.Box size={18} /><b className="grow">Rastreo de tu apartado</b><span className="status ok">{etapaDe(o.estado === 'listo' && ['apartado', 'preparando'].includes(seg.etapa) ? 'listo' : seg.etapa).label}</span></div>
+          {seg.retraso && <p className="seg-box-alerta"><I.Alert size={16} /> <span><b>Hubo un cambio con tu entrega.</b> {seg.aviso}</span></p>}
+          {!seg.retraso && seg.aviso && <p className="small">💬 {seg.aviso}</p>}
+          {citaTexto(seg) && <p className="small"><I.Pin size={14} /> {citaTexto(seg)}</p>}
+          <button className="btn ghost full" onClick={() => go(`/entrega/${seg.token}`)}>Ver el rastreo completo</button>
+        </section>
+      )}
 
       {o.estado === 'pago_pendiente' && (
         <section className="box">
