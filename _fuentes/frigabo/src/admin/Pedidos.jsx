@@ -39,20 +39,21 @@ export function pedidosCsv(lista) {
 }
 
 const FILTROS = [
-  { value: 'activos', label: 'Activos' }, { value: 'pago_pendiente', label: 'Esperando pago' },
+  { value: 'activos', label: 'Activos' }, { value: 'personalizados', label: 'Personalizados' }, { value: 'pago_pendiente', label: 'Esperando pago' },
   { value: 'por_confirmar', label: 'Por confirmar' }, { value: 'pagado', label: 'Pagados' }, { value: 'listo', label: 'Listos' },
   { value: 'entregado', label: 'Entregados' }, { value: 'cancelado', label: 'Cancelados' }, { value: 'todos', label: 'Todos' },
 ];
 
-export function Pedidos({ go }) {
+export function Pedidos({ go, param }) {
   const { orders, notify } = useAdmin();
-  const [filtro, setFiltro] = useState('activos');
+  const [filtro, setFiltro] = useState(param === 'personalizados' ? 'personalizados' : 'activos');
+  useEffect(() => { if (param === 'personalizados') setFiltro('personalizados'); }, [param]);
   const [q, setQ] = useState('');
   const [sel, setSel] = useState(null);
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return orders.filter((o) =>
-      (filtro === 'todos' || (filtro === 'activos' ? !['entregado', 'cancelado'].includes(o.estado) : o.estado === filtro)) &&
+      (filtro === 'todos' || (filtro === 'personalizados' ? o.diseno && o.estado !== 'cancelado' : filtro === 'activos' ? !['entregado', 'cancelado'].includes(o.estado) : o.estado === filtro)) &&
       (!t || `${o.folio} ${o.nombre} ${o.telefono} ${o.correo}`.toLowerCase().includes(t)));
   }, [orders, filtro, q]);
   const o = orders.find((x) => x.id === sel);
@@ -147,7 +148,10 @@ function PedidoDetalle({ o, onClose, go }) {
           <section className="box">
             <div className="box-head"><I.User size={18} /><b>{o.nombre}</b></div>
             <p className="small">{o.correo}<br />WhatsApp {o.telefono}</p>
-            <a className="btn wa sm" href={`https://wa.me/52${o.telefono}?text=${encodeURIComponent(waMsg)}`} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+<div className="row-btns">
+                          <a className="btn wa sm" href={`https://wa.me/52${o.telefono}?text=${encodeURIComponent(waMsg)}`} target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+              {o.correo && <a className="btn ghost sm" href={`mailto:${o.correo}?subject=${encodeURIComponent(`Tu pedido ${o.folio} · Fri & Gabo`)}&body=${encodeURIComponent(`${waMsg}\n\n`)}`}>Escribir por correo</a>}
+            </div>
           </section>
           <section className="box">
             {paq ? (<>

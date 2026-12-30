@@ -694,3 +694,5 @@ html[data-tema="navidad"] .app { background: transparent; }
   :root:not([data-theme="light"]) .pz-cta { background: #123b36; }
   :root:not([data-theme="light"]) .pz-drop.lleno, :root:not([data-theme="light"]) .pz-box-img { background: var(--surface-2); }
 }
+.pz-sec { margin-top: 18px; }
+.pz-mini small { display: block; }

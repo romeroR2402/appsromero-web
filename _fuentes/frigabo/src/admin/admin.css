@@ -528,3 +528,9 @@ body { background: var(--surface-2); }
 .pz-adm img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; background: #f4f5f8; display: block; margin: 6px 0; }
 .pz-adm .box-head + a, .pz-adm .box-head { margin-top: 8px; }
 .pz-color { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-strong); vertical-align: -2px; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.pz-aviso { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 0 14px; padding: 14px; border-radius: 16px; border: 1.5px solid #0f8b7d; background: #e9f6f3; color: var(--ink); cursor: pointer; }
+.pz-aviso b { display: block; }
+.pz-aviso small { display: block; color: var(--ink-2); margin-top: 2px; }
+.pz-aviso-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #0f8b7d; color: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pz-aviso { background: #123b36; } }

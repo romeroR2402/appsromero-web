@@ -112,8 +112,16 @@ export function Productos({ param, go }) {
     <span className={`sel-box ${sel.has(p.id) ? 'on' : ''}`} aria-hidden="true">{sel.has(p.id) && <I.Check size={14} />}</span>
   );
 
+  const solicitudes = orders.filter((o) => o.diseno && o.estado === 'por_confirmar').length;
   return (
     <>
+      {solicitudes > 0 && (
+        <button className="pz-aviso" onClick={() => go('pedidos/personalizados')}>
+          <span className="pz-aviso-ico"><I.Camera size={20} /></span>
+          <span className="grow"><b>Tienes {solicitudes === 1 ? '1 solicitud' : `${solicitudes} solicitudes`} de playera personalizada</b><small>Revisa el diseño y el comprobante del anticipo para aprobar{solicitudes === 1 ? 'la' : 'las'}.</small></span>
+          <I.Arrow size={18} />
+        </button>
+      )}
       <div className="kpis compact">
         <div className="kpi"><small>Productos activos</small><b>{products.filter((p) => p.activo).length}</b></div>
         <div className="kpi"><small>Unidades en stock</small><b>{products.reduce((s, p) => s + (p.activo ? p.stock : 0), 0)}</b></div>

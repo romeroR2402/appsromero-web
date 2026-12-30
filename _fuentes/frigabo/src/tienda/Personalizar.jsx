@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AVISO_VERSION, errMsg, money } from '../lib/db.js';
-import { cleanText, formatClabe, isValidClabe, prepareImage } from '../security.js';
+import { cleanText, formatClabe, isValidClabe, isValidPhone, onlyDigits, prepareImage } from '../security.js';
 import { ConsentimientoPendiente } from './Privacidad.jsx';
 import { sb, useStore } from './store.jsx';
 import { Empty, Field, Header, Qty, Spinner } from '../components/UI.jsx';
@@ -54,6 +54,10 @@ export function PersonalizarScreen({ id, go, back }) {
   const [paso, setPaso] = useState(1);
   const [enviando, setEnviando] = useState('');
   const [err, setErr] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [tel, setTel] = useState('');
+  const [tocado, setTocado] = useState(false);
+  useEffect(() => { if (perfil) { setNombre((n) => n || perfil.nombre || ''); setTel((t) => t || perfil.telefono || ''); } }, [perfil]);
   useEffect(() => { if (p) { setTalla((t) => t ?? p.tallas[0]); setColor((c) => c ?? p.colores[0]); } }, [p]);
   useEffect(() => { if (authReady && !user) go(`/cuenta?next=/personalizar/${id}`, { replace: true }); }, [authReady, user]);
   useEffect(() => { window.scrollTo(0, 0); }, [paso]);
@@ -63,8 +67,9 @@ export function PersonalizarScreen({ id, go, back }) {
   const transferOk = isValidClabe(ajustes.clabe);
   const total = p.precio * qty;
   const anticipo = Math.ceil(total / 2);
-  const concepto = `DISENO ${(perfil?.nombre || '').split(' ')[0]}`.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 30);
-  const faltaPerfil = !perfil || cleanText(perfil.nombre || '', 80).length < 3 || !/^\d{10}$/.test(perfil.telefono || '');
+  const concepto = `DISENO ${(nombre || perfil?.nombre || '').split(' ')[0]}`.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 30);
+  const errNombre = cleanText(nombre, 80).length < 3 ? 'Escribe tu nombre (mínimo 3 letras).' : '';
+  const errTel = !isValidPhone(tel) ? 'Escribe tu WhatsApp de 10 dígitos.' : '';
   const copiar = async (t) => { try { await navigator.clipboard.writeText(t); notify('Copiado'); } catch { notify('No se pudo copiar'); } };
 
   const subir = async (img, tipo) => {
@@ -85,6 +90,7 @@ export function PersonalizarScreen({ id, go, back }) {
       setEnviando('Enviando tu pedido…');
       const { data, error } = await sb.rpc('fg_personalizado_crear', {
         p_producto: p.id, p_talla: talla || '', p_color: color || '', p_qty: qty, p_nota: cleanText(nota, 300), p_diseno: d, p_comprobante: c,
+        p_nombre: cleanText(nombre, 80), p_telefono: onlyDigits(tel),
       });
       if (error) throw error;
       loadProducts(); notify('¡Recibimos tu pedido!');
@@ -112,12 +118,19 @@ export function PersonalizarScreen({ id, go, back }) {
         <Field label="Indicaciones (opcional)" hint="Ej. al frente, tamaño grande, agregar un nombre o frase.">
           <textarea className="input" rows={3} maxLength={300} value={nota} onChange={(e) => setNota(e.target.value)} />
         </Field>
+        <h2 className="lbl pz-sec">Tus datos para contactarte</h2>
+        <Field label="Nombre" error={tocado && errNombre}>
+          <input className="input" autoComplete="name" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        </Field>
+        <Field label="WhatsApp (10 dígitos)" error={tocado && errTel} hint="Por aquí te mandamos la prueba de tu diseño y te avisamos cuando esté lista.">
+          <input className="input" inputMode="tel" autoComplete="tel-national" maxLength={14} value={tel} placeholder="55 1234 5678" onChange={(e) => setTel(e.target.value.replace(/[^\d ]/g, ''))} />
+        </Field>
+        <p className="muted small pz-info"><I.Chat size={14} /><span>La confirmación de tu pedido también te llega a tu correo <b>{user.email}</b>.</span></p>
         <div className="pz-resumen"><div><span>Total</span><b>{money(total)}</b></div><div className="ant"><span>Anticipo para empezar (50%)</span><b>{money(anticipo)}</b></div><div><span>Pagas al recibir</span><b>{money(total - anticipo)}</b></div></div>
-        {faltaPerfil && <p className="err-box"><I.Alert size={16} /> Completa tu nombre y WhatsApp en <button className="link" onClick={() => go('/cuenta')}>Mi cuenta</button> para poder pedir.</p>}
         {!transferOk && <p className="err-box"><I.Alert size={16} /> Por ahora no podemos recibir transferencias. Escríbenos por WhatsApp para pedir tu diseño.</p>}
-        <button className="btn full" disabled={!diseno || faltaPerfil || !transferOk} onClick={() => setPaso(2)}>{diseno ? <>Continuar al anticipo <I.Arrow size={18} /></> : 'Sube tu diseño para continuar'}</button>
+        <button className="btn full" disabled={!diseno || !transferOk} onClick={() => { setTocado(true); if (!errNombre && !errTel) setPaso(2); }}>{diseno ? <>Continuar al anticipo <I.Arrow size={18} /></> : 'Sube tu diseño para continuar'}</button>
       </>) : (<>
-        <div className="pz-mini"><img src={diseno.preview} alt="Tu diseño" /><div><b>{qty} × {p.nombre}</b><small className="muted">{[talla && `Talla ${talla}`, nota && 'con indicaciones'].filter(Boolean).join(' · ')}</small></div></div>
+        <div className="pz-mini"><img src={diseno.preview} alt="Tu diseño" /><div><b>{qty} × {p.nombre}</b><small className="muted">{[talla && `Talla ${talla}`, nota && 'con indicaciones'].filter(Boolean).join(' · ')}</small><small className="muted">{cleanText(nombre, 80)} · WhatsApp {onlyDigits(tel)}</small></div></div>
         <section className="box">
           <div className="box-head"><I.Shield size={18} /><b>Transfiere el 50% para empezar</b></div>
           <div className="pz-monto"><small>Monto del anticipo</small><b>{money(anticipo)}</b><button className="btn ghost sm" onClick={() => copiar(anticipo.toFixed(2))}><I.Copy size={14} /> Copiar</button></div>
