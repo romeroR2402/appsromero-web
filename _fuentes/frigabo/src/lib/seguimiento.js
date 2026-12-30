@@ -3,7 +3,7 @@ import { fmtDay } from './db.js';
 
 export const ETAPAS = [
   { value: 'apartado', label: 'Apartado', evento: 'Apartaste tu artículo' },
-  { value: 'preparando', label: 'Preparando', evento: 'Estamos preparando tu artículo' },
+  { value: 'preparando', label: 'En proceso', evento: 'Tu pedido está en proceso' },
   { value: 'listo', label: 'Listo para entregar', evento: 'Tu artículo está listo para entregarse' },
   { value: 'en_camino', label: 'En camino', evento: 'Vamos en camino a tu punto de entrega' },
   { value: 'entregado', label: 'Entregado', evento: '¡Entregado! Gracias por tu compra' },
