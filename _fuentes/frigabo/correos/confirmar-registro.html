@@ -1,0 +1,74 @@
+{{ if eq .Data.app "frigabo" }}<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Confirma tu correo · Fri &amp; Gabo</title>
+</head>
+<body style="margin:0;padding:0;background:#eef1f7;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#eef1f7;">Confirma tu correo para terminar de crear tu cuenta en Fri &amp; Gabo.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef1f7;">
+<tr><td align="center" style="padding:28px 14px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e2a5a;">
+
+    <!-- Encabezado con la marca -->
+    <tr><td style="background:#1e2a5a;border-radius:22px 22px 0 0;padding:26px 28px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="vertical-align:middle;padding-right:12px;">
+          <img src="https://www.appsromero.com/frigabo/logo-512.png" width="52" height="52" alt="Fri &amp; Gabo" style="display:block;border:0;border-radius:14px;background:#ffffff;">
+        </td>
+        <td style="vertical-align:middle;">
+          <div style="font-size:24px;font-weight:800;color:#ffffff;line-height:1.1;">Fri <span style="color:#3fd0b8;">&amp;</span> Gabo</div>
+          <div style="font-size:11px;letter-spacing:3px;color:#3fd0b8;font-weight:700;padding-top:4px;">TODO A UN CLIC</div>
+        </td>
+      </tr></table>
+    </td></tr>
+
+    <!-- Cuerpo -->
+    <tr><td style="background:#ffffff;padding:34px 28px 10px;">
+      <div style="display:inline-block;background:#e4f4f1;color:#0f8b7d;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;">✉️ Último paso</div>
+      <h1 style="margin:16px 0 10px;font-size:26px;line-height:1.25;color:#1e2a5a;">Confirma tu correo</h1>
+      <p style="margin:0 0 14px;font-size:16px;line-height:1.6;color:#3b4570;">{{ if .Data.nombre }}Hola <b>{{ .Data.nombre }}</b>,{{ else }}Hola,{{ end }}</p>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.6;color:#3b4570;">Gracias por crear tu cuenta en <b>Fri &amp; Gabo</b>. Para activarla y empezar a comprar, confirma que este correo (<b>{{ .Email }}</b>) es tuyo tocando el botón:</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:4px 0 26px;">
+        <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;background:#1e2a5a;color:#ffffff;text-decoration:none;font-size:17px;font-weight:700;padding:16px 38px;border-radius:999px;">Confirmar mi correo</a>
+      </td></tr></table>
+
+      <!-- Beneficios -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f6f8fc;border-radius:16px;">
+        <tr><td style="padding:18px 18px 6px;font-size:14px;font-weight:700;color:#1e2a5a;">Con tu cuenta puedes:</td></tr>
+        <tr><td style="padding:6px 18px;font-size:14px;line-height:1.5;color:#3b4570;">📦&nbsp; Seguir tus pedidos y tu código de entrega</td></tr>
+        <tr><td style="padding:6px 18px;font-size:14px;line-height:1.5;color:#3b4570;">💛&nbsp; Apartar con el 50% y pagar el resto al recibir</td></tr>
+        <tr><td style="padding:6px 18px;font-size:14px;line-height:1.5;color:#3b4570;">🚇&nbsp; Recibir en el Metro de la CDMX o por paquetería</td></tr>
+        <tr><td style="padding:6px 18px 18px;font-size:14px;line-height:1.5;color:#3b4570;">🎨&nbsp; Pedir playeras y tazas con tu propio diseño</td></tr>
+      </table>
+
+      <p style="margin:24px 0 6px;font-size:13px;line-height:1.6;color:#6b7394;">¿El botón no funciona? Copia y pega este enlace en tu navegador:</p>
+      <p style="margin:0 0 22px;font-size:12px;line-height:1.5;word-break:break-all;"><a href="{{ .ConfirmationURL }}" target="_blank" style="color:#0f8b7d;">{{ .ConfirmationURL }}</a></p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e6e9f2;"><tr><td style="padding:18px 0 8px;font-size:13px;line-height:1.6;color:#6b7394;">
+        🔒 <b style="color:#3b4570;">Tu seguridad primero:</b> nunca te pediremos tu NIP, contraseñas, códigos SMS ni datos de tu tarjeta. Si tú no creaste esta cuenta, ignora este correo y no pasa nada.
+      </td></tr></table>
+    </td></tr>
+
+    <!-- Pie -->
+    <tr><td style="background:#ffffff;border-radius:0 0 22px 22px;padding:6px 28px 28px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#1e2a5a;border-radius:16px;"><tr>
+        <td style="padding:16px 18px;font-size:14px;color:#ffffff;line-height:1.5;">Nuevos, usados y caja dañada a precio especial.<br><span style="color:#3fd0b8;">Entregas en el Metro · CDMX</span></td>
+        <td align="right" style="padding:16px 18px;"><a href="https://www.appsromero.com/frigabo/" target="_blank" style="display:inline-block;background:#3fd0b8;color:#1e2a5a;text-decoration:none;font-size:13px;font-weight:700;padding:10px 16px;border-radius:999px;white-space:nowrap;">Ver la tienda</a></td>
+      </tr></table>
+    </td></tr>
+    <tr><td align="center" style="padding:18px 10px 0;font-size:12px;line-height:1.6;color:#8a91ab;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      Recibiste este correo porque alguien se registró en Fri &amp; Gabo con esta dirección.<br>
+      <a href="https://www.appsromero.com/frigabo/#/privacidad" target="_blank" style="color:#8a91ab;">Aviso de privacidad</a> · © Fri &amp; Gabo
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>{{ else }}<h2>Confirma tu correo</h2>
+<p>Gracias por registrarte. Toca el enlace para confirmar tu correo y activar tu cuenta.</p>
+<p><a href="{{ .ConfirmationURL }}">Confirmar mi correo</a></p>
+<p>Si tú no creaste esta cuenta, ignora este mensaje.</p>{{ end }}

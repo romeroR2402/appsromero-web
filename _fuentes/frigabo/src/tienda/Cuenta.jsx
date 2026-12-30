@@ -40,7 +40,7 @@ export function AuthScreen({ go, back, next }) {
     const consent = { acepta_privacidad_at: new Date().toISOString(), aviso_version: AVISO_VERSION, acepta_promociones: f.promos };
     setBusy(true);
     const res = mode === 'crear'
-      ? await sb.auth.signUp({ email, password: f.pass, options: { data: { nombre: cleanText(f.nombre, 80), ...consent }, emailRedirectTo: redirectUrl() } })
+      ? await sb.auth.signUp({ email, password: f.pass, options: { data: { app: 'frigabo', nombre: cleanText(f.nombre, 80), ...consent }, emailRedirectTo: redirectUrl() } })
       : await sb.auth.signInWithPassword({ email, password: f.pass });
     setBusy(false);
     if (res.error) return setErr(errMsg(res.error));
