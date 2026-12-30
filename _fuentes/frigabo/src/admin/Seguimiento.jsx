@@ -5,6 +5,11 @@ import { Chips, Field } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
 
+// Horas cada media hora, de las 12:00 am a las 11:30 pm
+const HORAS = Array.from({ length: 48 }, (_, i) => {
+  const h = Math.floor(i / 2), m = i % 2 ? '30' : '00';
+  return `${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
+});
 const vacio = { etapa: 'apartado', fecha: '', hora: '', lugar: '', aviso: '', retraso: false, telefono: '' };
 const deFila = (s) => ({ etapa: s.etapa, fecha: s.fecha || '', hora: s.hora, lugar: s.lugar, aviso: s.aviso, retraso: s.retraso, telefono: s.telefono });
 
@@ -77,7 +82,13 @@ export function SeguimientoApartado({ venta, producto }) {
       <Chips wrap label="Etapa" value={f.etapa} onChange={set('etapa')} options={ETAPAS.filter((e) => e.value !== 'entregado')} />
       <div className="seg-adm-cita">
         <Field label="Día de entrega"><input className="input" type="date" value={f.fecha} onChange={(e) => set('fecha')(e.target.value)} /></Field>
-        <Field label="Hora"><input className="input" maxLength={40} value={f.hora} placeholder="Ej. 4:00 pm o de 3 a 5 pm" onChange={(e) => set('hora')(e.target.value)} /></Field>
+        <Field label="Hora">
+          <select className="input" value={f.hora} onChange={(e) => set('hora')(e.target.value)}>
+            <option value="">Elige la hora</option>
+            {f.hora && !HORAS.includes(f.hora) && <option value={f.hora}>{f.hora}</option>}
+            {HORAS.map((h) => <option key={h} value={h}>{h}</option>)}
+          </select>
+        </Field>
       </div>
       <Field label="Lugar de entrega">
         <input className="input" maxLength={120} value={f.lugar} placeholder="Ej. Metro Iztacalco, salida al mercado" onChange={(e) => set('lugar')(e.target.value)} />
