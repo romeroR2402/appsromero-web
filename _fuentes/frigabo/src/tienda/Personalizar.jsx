@@ -102,7 +102,13 @@ export function PersonalizarScreen({ id, go, back }) {
     <div className="screen narrow pz">
       <Header title={paso === 1 ? 'Tu diseño' : 'Anticipo del 50%'} onBack={paso === 1 ? back : () => setPaso(1)} />
       <ConsentimientoPendiente go={go} />
-      <ol className="pz-pasos"><li className={paso >= 1 ? 'on' : ''}>1. Tu diseño</li><li className={paso >= 2 ? 'on' : ''}>2. Anticipo y comprobante</li><li>3. Lo revisamos</li></ol>
+      <ol className="pz-pasos" aria-label={`Paso ${paso} de 3`}>
+        {['Tu diseño', 'Anticipo', 'Revisión'].map((t, i) => (
+          <li key={t} className={i + 1 < paso ? 'hecho' : i + 1 === paso ? 'actual' : ''} aria-current={i + 1 === paso ? 'step' : undefined}>
+            <span className="pz-num">{i + 1 < paso ? <I.Check size={14} /> : i + 1}</span><span className="pz-txt">{t}</span>
+          </li>
+        ))}
+      </ol>
 
       {paso === 1 ? (<>
         <div className="pz-prod"><img src={p.miniatura || p.imagenes[0]} alt="" /><div><b>{p.nombre}</b><small className="muted">{money(p.precio)} c/u · se hace en 2 a 3 días</small></div></div>

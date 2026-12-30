@@ -666,9 +666,16 @@ html[data-tema="navidad"] .app { background: transparent; }
 .pz-cta b { display: block; font-size: 15px; }
 .pz-cta small { display: block; color: var(--ink-2); font-size: 13px; line-height: 1.35; margin-top: 2px; }
 .pz-cta-ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #0f8b7d; color: #fff; }
-.pz-pasos { list-style: none; display: flex; gap: 6px; padding: 0; margin: 4px 0 14px; font-size: 12px; }
-.pz-pasos li { flex: 1; text-align: center; padding: 6px 4px; border-radius: 999px; background: var(--surface-2); color: var(--ink-3); }
-.pz-pasos li.on { background: #0f8b7d; color: #fff; font-weight: 600; }
+.pz-pasos { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); padding: 0; margin: 6px 0 18px; }
+.pz-pasos li { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--ink-3); }
+.pz-pasos li + li::before { content: ''; position: absolute; top: 14px; right: calc(50% + 18px); left: calc(-50% + 18px); height: 2px; border-radius: 2px; background: var(--line); }
+.pz-pasos li.hecho::before, .pz-pasos li.actual::before { background: #0f8b7d; }
+.pz-num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px;
+  background: var(--surface); border: 2px solid var(--line); color: var(--ink-3); transition: background .2s, border-color .2s; }
+.pz-pasos .hecho .pz-num { background: #0f8b7d; border-color: #0f8b7d; color: #fff; }
+.pz-pasos .actual .pz-num { background: #0f8b7d; border-color: #0f8b7d; color: #fff; box-shadow: 0 0 0 5px rgba(15, 139, 125, .14); }
+.pz-pasos .actual .pz-txt { color: var(--ink); font-weight: 700; }
+.pz-pasos .hecho .pz-txt { color: var(--ink-2); }
 .pz-prod, .pz-mini { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); margin-bottom: 6px; }
 .pz-prod img, .pz-mini img { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface-2); }
 .pz-prod b, .pz-mini b { display: block; }
