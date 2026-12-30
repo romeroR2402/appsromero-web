@@ -267,6 +267,7 @@ export function PedidoScreen({ folio, go }) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [caso, setCaso] = useState(false);
   const [seg, setSeg] = useState(null); // rastreo de entrega del apartado (si la tienda lo activó)
+  const [disenoUrl, setDisenoUrl] = useState('');
   const load = useCallback(async () => {
     const { data } = await sb.from('fg_pedidos').select('*').eq('folio', folio).maybeSingle();
     setO(data);
@@ -276,6 +277,7 @@ export function PedidoScreen({ folio, go }) {
         sb.from('fg_seguimientos').select('token,etapa,fecha,hora,lugar,aviso,retraso').eq('pedido_id', data.id).maybeSingle(),
       ]);
       setCasos(c.data || []); setSeg(sg.data || null);
+      if (data.diseno) { const u = await sb.storage.from('fg-personalizados').createSignedUrl(data.diseno, 3600); setDisenoUrl(u.data?.signedUrl || ''); }
     }
   }, [folio]);
   useEffect(() => { if (ok) load(); }, [ok, load]);
@@ -313,6 +315,14 @@ export function PedidoScreen({ folio, go }) {
       </div>
       <Timeline o={seg?.fecha ? { ...o, dia: seg.fecha, horario: seg.hora || o.horario } : o} />
 
+      {o.diseno && (
+        <section className="box pz-box">
+          <div className="box-head"><I.Camera size={18} /><b>Tu diseño</b></div>
+          {disenoUrl ? <img className="pz-box-img" src={disenoUrl} alt="Tu diseño" /> : <p className="muted small">Cargando imagen…</p>}
+          {o.estado === 'por_confirmar' && <p className="note small"><I.Clock size={14} /> Estamos revisando tu anticipo de <b>{money(o.anticipo)}</b>. Al confirmarlo, tu pedido pasa a <b>en proceso</b> y te avisamos por WhatsApp.</p>}
+          {o.nota && <p className="small"><b>Tus indicaciones:</b> {o.nota}</p>}
+        </section>
+      )}
       {seg && activo && (
         <section className={`box seg-box ${seg.retraso ? 'retraso' : ''}`}>
           <div className="box-head"><I.Box size={18} /><b className="grow">Rastreo de tu apartado</b><span className="status ok">{etapaDe(o.estado === 'listo' && ['apartado', 'preparando'].includes(seg.etapa) ? 'listo' : seg.etapa).label}</span></div>
@@ -367,7 +377,7 @@ export function PedidoScreen({ folio, go }) {
         </>)}
         <div className="sum-row total"><span>Total · {ant ? 'Apartado 50%' : o.pago === 'transferencia' ? 'Transferencia' : o.pago === 'tarjeta' ? 'Tarjeta al recibir' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
         {ant > 0 && (<>
-          <div className="sum-row"><span>Anticipo por transferencia{o.estado !== 'pago_pendiente' && o.estado !== 'cancelado' ? ' · recibido' : ''}</span><span>{money(ant)}</span></div>
+          <div className="sum-row"><span>Anticipo por transferencia{o.estado === 'por_confirmar' ? ' · por verificar' : o.estado !== 'pago_pendiente' && o.estado !== 'cancelado' ? ' · recibido' : ''}</span><span>{money(ant)}</span></div>
           <div className="sum-row apartado-hoy"><span>Pagas al recibir</span><span>{money(resta)}</span></div>
         </>)}
       </div>
@@ -380,7 +390,7 @@ export function PedidoScreen({ folio, go }) {
       <div className="actions-col">
         {wa && activo && <a className="btn wa" href={wa} target="_blank" rel="noopener noreferrer">{o.pago === 'transferencia' && o.estado === 'pago_pendiente' ? 'Enviar comprobante por WhatsApp' : 'Escribir por WhatsApp'}</a>}
         {['pagado', 'listo', 'entregado'].includes(o.estado) && <button className="btn ghost" onClick={() => setCaso(true)}><I.Chat size={18} /> Reportar un problema</button>}
-        {['pago_pendiente', 'por_confirmar'].includes(o.estado) && <button className="btn ghost danger" onClick={() => setConfirmCancel(true)}>Cancelar pedido</button>}
+        {['pago_pendiente', 'por_confirmar'].includes(o.estado) && !o.diseno && <button className="btn ghost danger" onClick={() => setConfirmCancel(true)}>Cancelar pedido</button>}
       </div>
 
       <Sheet open={confirmCancel} onClose={() => setConfirmCancel(false)} title="¿Cancelar pedido?">

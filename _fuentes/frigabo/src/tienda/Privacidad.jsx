@@ -46,6 +46,7 @@ export function AvisoPrivacidad({ back, go }) {
         <li><b>De tus compras:</b> productos, montos, forma de pago elegida (transferencia o efectivo), forma de entrega, estación o lugar de entrega, día y horario, notas que nos dejes, número de guía y el historial de cada pedido.</li>
         <li><b>Dirección de envío:</b> calle y número, colonia, código postal, ciudad, estado y referencias, <b>sólo si eliges envío por paquetería</b>.</li>
         <li><b>De atención:</b> los reportes de problemas (casos) que abras y nuestras respuestas.</li>
+        <li><b>De pedidos personalizados:</b> la imagen de tu diseño y la foto del comprobante de tu anticipo, <b>sólo si pides una playera o taza con tu propio diseño</b>. Te pedimos que en la foto del comprobante tapes tu número de cuenta si aparece.</li>
         <li><b>Técnicos:</b> la sesión de tu cuenta y, en tu propio dispositivo, el carrito, favoritos y búsquedas recientes (ver punto 7).</li>
       </ul>
       <p>No recabamos datos personales sensibles. No recibimos ni guardamos datos de tarjetas ni claves bancarias: la transferencia la haces tú desde tu banco.</p>
@@ -55,6 +56,7 @@ export function AvisoPrivacidad({ back, go }) {
       <ul>
         <li>Crear y administrar tu cuenta.</li>
         <li>Registrar, apartar y dar seguimiento a tus pedidos.</li>
+        <li>Imprimir tu diseño y revisar el comprobante de tu anticipo en pedidos personalizados (lo confirmamos contra nuestra cuenta bancaria y borramos la foto del comprobante al aprobar tu pedido).</li>
         <li>Verificar tu pago y coordinar la entrega en {ajustes?.punto || 'el punto de entrega'} o en el lugar que elijas, incluido el código de entrega.</li>
         <li>Si eliges paquetería: cotizar la guía, generar el envío y darte el número de rastreo.</li>
         <li>Atender aclaraciones, cambios, devoluciones y reportes de problemas.</li>

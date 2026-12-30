@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ESTADOS, errMsg, fmtDateTime, fmtDay, money } from '../lib/db.js';
 import { cleanText } from '../security.js';
 import { Chips, ConditionBadge, Field, Img, Sheet, StatusPill } from '../components/UI.jsx';
@@ -83,7 +83,7 @@ export function Pedidos({ go }) {
                   <td><b className="mono">{x.folio}</b><small className="muted">{fmtDateTime(x.creado)}</small></td>
                   <td>{x.nombre}<small className="muted">{x.telefono}</small></td>
                   <td>{x.entrega_tipo === 'paqueteria' ? <>Paquetería<small className="muted">{x.guia ? `Guía ${x.guia}` : 'Sin guía'}</small></> : <>{fmtDay(x.dia)} · {x.horario}<small className="muted">{x.entrega_tipo === 'lugar' ? x.entrega_lugar : (x.entrega_nombre || 'Metro Iztacalco')}{Number(x.envio) > 0 ? ` · +${money(x.envio)}` : ''}</small></>}</td>
-                  <td>{x.anticipo ? <>Apartado 50%<small className="muted">SPEI {money(x.anticipo)}</small></> : x.pago === 'transferencia' ? 'SPEI' : x.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
+                  <td>{x.diseno ? <>Personalizado<small className="muted">Anticipo {money(x.anticipo)}</small></> : x.anticipo ? <>Apartado 50%<small className="muted">SPEI {money(x.anticipo)}</small></> : x.pago === 'transferencia' ? 'SPEI' : x.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}{vencido(x) && <small className="err">Vencido</small>}</td>
                   <td className="num"><b>{money(x.total)}</b></td>
                   <td><StatusPill s={x.estado} /></td>
                 </tr>
@@ -112,8 +112,21 @@ function PedidoDetalle({ o, onClose, go }) {
     const { error } = await sb.from('fg_pedidos').update(patch).eq('id', o.id);
     setBusy(false); setConfirm(null);
     if (error) return notify(errMsg(error));
+    // Personalizado aprobado: ya no necesitamos la foto del comprobante (datos mínimos)
+    if (patch.estado === 'pagado' && o.comprobante) {
+      const r = await sb.storage.from('fg-personalizados').remove([o.comprobante]);
+      if (!r.error) await sb.from('fg_pedidos').update({ comprobante: null }).eq('id', o.id);
+    }
     notify(ok); refresh();
   };
+  const [imgs, setImgs] = useState({});
+  useEffect(() => {
+    const rutas = [o.diseno, o.comprobante].filter(Boolean);
+    if (!rutas.length) return;
+    sb.storage.from('fg-personalizados').createSignedUrls(rutas, 3600).then(({ data }) => {
+      const m = {}; (data || []).forEach((x) => { if (x.signedUrl) m[x.path] = x.signedUrl; }); setImgs(m);
+    });
+  }, [o.diseno, o.comprobante]);
   const codeOk = code === o.codigo_entrega;
   const waMsg = `Hola ${o.nombre.split(' ')[0]}, te escribimos de Fri & Gabo sobre tu pedido ${o.folio}.`;
   const cerrado = ['entregado', 'cancelado'].includes(o.estado);
@@ -121,7 +134,7 @@ function PedidoDetalle({ o, onClose, go }) {
   const acciones = [];
   if (['pago_pendiente', 'por_confirmar'].includes(o.estado)) {
     acciones.push(o.pago === 'transferencia'
-      ? { label: o.anticipo ? 'Marcar anticipo recibido' : 'Marcar pago verificado', run: () => setConfirm('pagado') }
+      ? { label: o.diseno ? 'Aprobar pedido (anticipo recibido)' : o.anticipo ? 'Marcar anticipo recibido' : 'Marcar pago verificado', run: () => setConfirm('pagado') }
       : { label: 'Confirmar pedido', run: () => update({ estado: 'pagado' }, 'Pedido confirmado') });
   }
   if (o.estado === 'pagado' && !paq) acciones.push({ label: 'Marcar listo para entregar', run: () => update({ estado: 'listo' }, 'Pedido listo') });
@@ -160,12 +173,27 @@ function PedidoDetalle({ o, onClose, go }) {
             </>)}
             <div className="sum-row total"><span>Total · {o.anticipo ? 'Apartado 50%' : o.pago === 'transferencia' ? 'SPEI' : o.pago === 'tarjeta' ? 'Tarjeta' : 'Efectivo'}</span><span>{money(o.total)}</span></div>
             {o.anticipo && (<>
-              <div className="sum-row"><span>Anticipo SPEI{o.estado === 'pago_pendiente' ? ' · por verificar' : ' · recibido'}</span><span>{money(o.anticipo)}</span></div>
+              <div className="sum-row"><span>Anticipo SPEI{['pago_pendiente', 'por_confirmar'].includes(o.estado) ? ' · por verificar' : o.estado === 'cancelado' ? '' : ' · recibido'}</span><span>{money(o.anticipo)}</span></div>
               <div className="sum-row apartado-hoy"><span>Cobrar al entregar</span><span>{money(o.total - o.anticipo)}</span></div>
             </>)}
           </div>
         </div>
         <div>
+          {o.diseno && (
+            <section className="box pz-adm">
+              <div className="box-head"><I.Camera size={18} /><b className="grow">Diseño del cliente</b>
+                {imgs[o.diseno] && <a className="link small" href={imgs[o.diseno]} target="_blank" rel="noopener noreferrer" download>Descargar</a>}</div>
+              {imgs[o.diseno] ? <a href={imgs[o.diseno]} target="_blank" rel="noopener noreferrer"><img src={imgs[o.diseno]} alt="Diseño del cliente" /></a> : <p className="muted small">Cargando…</p>}
+              <p className="small">{o.items.map((i) => `${i.qty} × ${i.nombre}${i.talla ? ` · Talla ${i.talla}` : ''}`).join(', ')}
+                {o.items[0]?.color && <> · Color <span className="pz-color" style={{ background: o.items[0].color }} aria-label={o.items[0].color} /></>}</p>
+              {o.nota && <p className="small"><b>Indicaciones:</b> {o.nota}</p>}
+              {o.comprobante ? (<>
+                <div className="box-head"><I.Receipt size={18} /><b>Comprobante del anticipo ({money(o.anticipo)})</b></div>
+                {imgs[o.comprobante] ? <a href={imgs[o.comprobante]} target="_blank" rel="noopener noreferrer"><img src={imgs[o.comprobante]} alt="Comprobante" /></a> : <p className="muted small">Cargando…</p>}
+                <p className="warn-box"><I.Shield size={16} /> La foto <b>no es prueba</b>: antes de aprobar, confirma en <b>tu app del banco</b> que llegó {money(o.anticipo)}. Al aprobar se borra la foto.</p>
+              </>) : o.estado !== 'por_confirmar' && <p className="muted small">Anticipo aprobado (la foto del comprobante ya se borró).</p>}
+            </section>
+          )}
           {o.estado === 'pago_pendiente' && (
             <p className="warn-box"><I.Shield size={16} /> Marca el pago sólo cuando veas en <b>tu app del banco</b> un depósito de <b>{money(o.total)}</b> con concepto <b>{o.folio}</b>. Una captura de pantalla no es prueba.
               {o.vence && <><br />Apartado vence: {fmtDateTime(o.vence)}</>}</p>
@@ -211,7 +239,7 @@ function PedidoDetalle({ o, onClose, go }) {
       </div>
       {confirm && (
         <div className="confirm-bar">
-          <p>{confirm === 'pagado' ? `¿Confirmas que ya ves ${money(o.anticipo || o.total)}${o.anticipo ? ' (anticipo del 50%)' : ''} con concepto ${o.folio} en tu banco?` : '¿Cancelar este pedido? Se devuelve el stock y no se puede reactivar.'}</p>
+          <p>{confirm === 'pagado' ? (o.diseno ? `¿Ya viste en tu app del banco el anticipo de ${money(o.anticipo)}? El pedido queda aprobado y el cliente verá que está en proceso.` : `¿Confirmas que ya ves ${money(o.anticipo || o.total)}${o.anticipo ? ' (anticipo del 50%)' : ''} con concepto ${o.folio} en tu banco?`) : '¿Cancelar este pedido? Se devuelve el stock y no se puede reactivar.'}</p>
           <div className="row2"><button className="btn ghost" onClick={() => setConfirm(null)}>No</button>
             <button className="btn" disabled={busy} onClick={() => update({ estado: confirm }, confirm === 'pagado' ? 'Pago verificado' : 'Pedido cancelado')}>Sí, confirmar</button></div>
         </div>

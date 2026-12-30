@@ -27,20 +27,20 @@ export function passwordIssue(p) {
 }
 
 /** Fotos: sólo JPG/PNG/WebP ≤ 8 MB de entrada; se reescalan a 1200 px y se re-codifican (quita EXIF/GPS). */
-export function prepareImage(file) {
+export function prepareImage(file, max = 1200, calidad = 0.82) {
   return new Promise((resolve, reject) => {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return reject(new Error('Sólo JPG, PNG o WebP.'));
     if (file.size > 8 * 1024 * 1024) return reject(new Error('Máximo 8 MB por foto.'));
     const url = URL.createObjectURL(file);
     const im = new Image();
     im.onload = () => {
-      const k = Math.min(1, 1200 / Math.max(im.width, im.height));
+      const k = Math.min(1, max / Math.max(im.width, im.height));
       const c = document.createElement('canvas');
       c.width = Math.round(im.width * k);
       c.height = Math.round(im.height * k);
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo procesar la foto.'))), 'image/jpeg', 0.82);
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo procesar la foto.'))), 'image/jpeg', calidad);
     };
     im.onerror = () => reject(new Error('No se pudo leer la imagen.'));
     im.src = url;

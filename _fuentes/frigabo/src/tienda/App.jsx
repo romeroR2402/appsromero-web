@@ -6,6 +6,7 @@ import { Home, ListScreen, SearchScreen } from './Browse.jsx';
 import { CartScreen, Checkout, ProductScreen } from './Buy.jsx';
 import { AuthScreen, CasosScreen, CuentaScreen, PedidoScreen, PedidosScreen, SeguridadScreen } from './Cuenta.jsx';
 import { AvisoPrivacidad, MisDatos } from './Privacidad.jsx';
+import { PersonalizarScreen } from './Personalizar.jsx';
 import { EntregaScreen } from './Seguimiento.jsx';
 import { OpinarScreen, TodasOpinionesScreen } from './Opiniones.jsx';
 import * as I from '../components/Icons.jsx';
@@ -42,6 +43,7 @@ export default function App() {
     case 'condicion': screen = <ListScreen key={path} go={go} back={back} condition={seg[1]} />; break;
     case 'favoritos': screen = <ListScreen key={path} go={go} back={back} favoritos />; break;
     case 'p': screen = <ProductScreen key={path} id={seg[1]} go={go} back={back} />; break;
+    case 'personalizar': screen = <PersonalizarScreen key={path} id={seg[1]} go={go} back={back} />; break;
     case 'carrito': screen = <CartScreen go={go} />; break;
     case 'checkout': screen = <Checkout go={go} back={back} />; break;
     case 'cuenta': screen = next ? <AuthGate go={go} back={back} next={next} /> : <CuentaScreen go={go} />; break;

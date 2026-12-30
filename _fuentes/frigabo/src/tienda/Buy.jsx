@@ -7,6 +7,7 @@ import { cleanText, isValidClabe, isValidPhone, onlyDigits } from '../security.j
 import { ConditionBadge, Empty, Field, Header, Img, Qty, Sheet, Spinner } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { Gallery } from './Gallery.jsx';
+import { esPersonalizable } from './Personalizar.jsx';
 
 export function ProductScreen({ id, go, back }) {
   const { byId, addToCart, favs, toggleFav, notify, loading, esAdmin } = useStore();
@@ -37,7 +38,14 @@ export function ProductScreen({ id, go, back }) {
         {!soldOut && (
           <div className="apartalo"><I.Clock size={18} /><span><b>Apártalo con el 50%:</b> transfiere {money(Math.ceil((p.precio * qty) / 2))} y paga el resto al recibir. Elige “Apártalo con el 50%” al pagar.</span></div>
         )}
-        {p.categoria === 'Personalizados' && (
+        {esPersonalizable(p) && !soldOut && (
+          <button className="pz-cta" onClick={() => go(`/personalizar/${p.id}`)}>
+            <span className="pz-cta-ico"><I.Camera size={22} /></span>
+            <span className="grow"><b>Sube tu propio diseño</b><small>Carga tu imagen, deja el 50% de anticipo y te avisamos cuando esté en proceso.</small></span>
+            <I.Arrow size={18} />
+          </button>
+        )}
+        {p.categoria === 'Personalizados' && !esPersonalizable(p) && (
           <div className="perso-nota"><I.Chat size={18} /><span><b>¿Cómo lo personalizo?</b> Al pagar escribe en la <b>nota</b> el nombre, frase o diseño que quieres, o mándanos tu foto por WhatsApp. Te enviamos una prueba antes de imprimir.</span></div>
         )}
         <h2 className="lbl">Descripción</h2>
@@ -57,9 +65,13 @@ export function ProductScreen({ id, go, back }) {
       </div>
       <div className="buy-bar">
         <div><small className="muted">Total</small><strong>{money(p.precio * qty)}</strong></div>
-        <button className="btn" disabled={soldOut} onClick={() => { addToCart({ id: p.id, color, talla, qty }); notify('Agregado al carrito'); go('/carrito'); }}>
-          <I.Bag size={18} /> {soldOut ? (p.vendidos > 0 ? 'Vendido' : 'Agotado') : 'Agregar al carrito'}
-        </button>
+        {esPersonalizable(p) && !soldOut ? (
+          <button className="btn" onClick={() => go(`/personalizar/${p.id}`)}><I.Camera size={18} /> Sube tu diseño</button>
+        ) : (
+          <button className="btn" disabled={soldOut} onClick={() => { addToCart({ id: p.id, color, talla, qty }); notify('Agregado al carrito'); go('/carrito'); }}>
+            <I.Bag size={18} /> {soldOut ? (p.vendidos > 0 ? 'Vendido' : 'Agotado') : 'Agregar al carrito'}
+          </button>
+        )}
       </div>
     </div>
   );

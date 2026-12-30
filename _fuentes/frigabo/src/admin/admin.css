@@ -523,3 +523,8 @@ body { background: var(--surface-2); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg-adm.retraso { background: #3a2d12; border-color: #8a6420; } }
 .seg-adm .btn.block { width: 100%; }
 .seg-adm .field .lbl, .seg-adm > .lbl { margin-top: 0; }
+
+/* Diseño y comprobante de pedidos personalizados */
+.pz-adm img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 12px; background: #f4f5f8; display: block; margin: 6px 0; }
+.pz-adm .box-head + a, .pz-adm .box-head { margin-top: 8px; }
+.pz-color { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-strong); vertical-align: -2px; }

@@ -71,7 +71,7 @@ export function errMsg(e) {
 export const DIAS_VENDIDO_VISIBLE = 14;
 export const fueraDeTienda = (p) => p.stock === 0 && p.vendidos > 0 && !!p.agotado_en && Date.now() - new Date(p.agotado_en) > DIAS_VENDIDO_VISIBLE * 864e5;
 export const seQuitaEl = (p) => (p.stock === 0 && p.vendidos > 0 && p.agotado_en ? new Date(new Date(p.agotado_en).getTime() + DIAS_VENDIDO_VISIBLE * 864e5) : null);
-export const AVISO_VERSION = '2026-12-09';
+export const AVISO_VERSION = '2026-12-30';
 export const SOLICITUD_TIPOS = {
   acceso: { label: 'Acceso', hint: 'Saber qué datos tenemos y cómo los usamos.' },
   rectificacion: { label: 'Rectificación', hint: 'Corregir datos inexactos o incompletos.' },
