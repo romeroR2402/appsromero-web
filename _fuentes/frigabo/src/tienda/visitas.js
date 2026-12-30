@@ -22,7 +22,7 @@ export function registrarVisita(path, esAdmin) {
   if (navigator.globalPrivacyControl || navigator.doNotTrack === '1') return;
   if (!/^https:/.test(location.protocol)) return;
   // El enlace para opinar lleva un código secreto: se cuenta la visita sin guardarlo
-  const ruta = (path || '/').split('?')[0].replace(/^\/opinar\/.*/, '/opinar').slice(0, 120);
+  const ruta = (path || '/').split('?')[0].replace(/^\/opinar\/.*/, '/opinar').replace(/^\/entrega\/.*/, '/entrega').slice(0, 120);
   if (/^\/(cuenta|mis-datos|pedido)/.test(ruta)) return; // páginas privadas: no se registran
   const ahora = Date.now();
   if (ahora - (vistas.get(ruta) || 0) < 30 * 60_000) return; // misma página en 30 min = 1 vista

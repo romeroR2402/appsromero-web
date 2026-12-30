@@ -7,6 +7,7 @@ import { sb, subirMiniatura, useAdmin } from './data.jsx';
 import { EtiquetasSheet, QrDetalle } from './Etiquetas.jsx';
 import { EditorFoto } from './EditorFoto.jsx';
 import { OpinionesAdmin } from './Opiniones.jsx';
+import { SeguimientoApartado } from './Seguimiento.jsx';
 
 const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio: '', precio_antes: '', costo: '', stock: '1', descripcion: '', imagenes: [], colores: [], tallas: '', activo: true };
 
@@ -66,7 +67,7 @@ export function Productos({ param, go }) {
     const m = {};
     [...orders].filter((o) => o.estado !== 'cancelado').sort((a, b) => a.creado.localeCompare(b.creado)).forEach((o) => o.items.forEach((i) => {
       const entregado = o.historial?.find((h) => h.estado === 'entregado')?.fecha;
-      m[i.id] = { folio: o.folio, estado: o.estado, fecha: entregado || o.creado, precio: i.precio, qty: i.qty, total: o.total, anticipo: o.anticipo ? Number(o.anticipo) : null, pago: o.pago, directa: o.entrega_id === 'directa', comprador: o.nombre };
+      m[i.id] = { id: o.id, folio: o.folio, estado: o.estado, fecha: entregado || o.creado, precio: i.precio, qty: i.qty, total: o.total, anticipo: o.anticipo ? Number(o.anticipo) : null, pago: o.pago, directa: o.entrega_id === 'directa', comprador: o.nombre };
     }));
     return m;
   }, [orders]);
@@ -395,6 +396,7 @@ function Editor({ initial, producto, venta, go, onClose, onEtiqueta, onPublicado
         </div>
       </div>
       </fieldset>
+      {venta?.directa && !['entregado', 'cancelado'].includes(venta.estado) && <SeguimientoApartado venta={venta} producto={producto} />}
       {f.id && producto && <OpinionesAdmin producto={producto} />}
       {err && <p className="err-box" role="alert"><I.Alert size={16} /> {err}</p>}
       {bloqueado ? (
