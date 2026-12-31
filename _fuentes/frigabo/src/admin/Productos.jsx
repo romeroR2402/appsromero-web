@@ -13,8 +13,15 @@ const EMPTY = { nombre: '', categoria: CATEGORIES[0], condicion: 'nuevo', precio
 
 export function Productos({ param, go }) {
   const { products, orders, refresh, notify } = useAdmin();
-  const [q, setQ] = useState('');
-  const [cond, setCond] = useState('all');
+  const guardado = (() => { try { return JSON.parse(sessionStorage.getItem('fg-adm-filtros')) || {}; } catch { return {}; } })();
+  const [q, setQ] = useState(guardado.q || '');
+  const [cond, setCond] = useState(guardado.cond || 'all'); // estado rápido: all | disponibles | apartados | agotados | ocultos | bajo
+  const [fil, setFil] = useState({ condicion: '', categoria: '', min: '', max: '', orden: 'recientes', ...guardado.fil });
+  const [verFiltros, setVerFiltros] = useState(false);
+  useEffect(() => { sessionStorage.setItem('fg-adm-filtros', JSON.stringify({ q, cond, fil })); }, [q, cond, fil]);
+  const setF = (k) => (v) => setFil((x) => ({ ...x, [k]: v }));
+  const nFiltros = [fil.condicion, fil.categoria, fil.min, fil.max].filter(Boolean).length + (fil.orden !== 'recientes' ? 1 : 0);
+  const limpiar = () => { setQ(''); setCond('all'); setFil({ condicion: '', categoria: '', min: '', max: '', orden: 'recientes' }); };
   const [edit, setEditState] = useState(null);
   // Selección múltiple
   const [selMode, setSelMode] = useState(false);
@@ -46,14 +53,35 @@ export function Productos({ param, go }) {
     if (p && accion === 'qr') notify(`“${p.nombre}” ya está ${p.vendidos > 0 ? 'vendido' : 'agotado'}: no se imprime etiqueta.`);
     if (p) setEditState({ ...toForm(p), _vender: accion === 'vender' && p.stock > 0 });
   }, [param, products]);
+  const sinAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const categorias = useMemo(() => [...new Set(products.map((p) => p.categoria))].sort((a, b) => a.localeCompare(b, 'es')), [products]);
   const list = useMemo(() => {
-    const t = q.trim().toLowerCase();
+    const palabras = sinAcentos(q).split(/\s+/).filter(Boolean);
     // Apartados: productos con un pedido pagado/confirmado que aún no se entrega (apartado en persona o en línea)
     const apartados = new Set();
     if (cond === 'apartados') orders.filter((o) => !['entregado', 'cancelado'].includes(o.estado)).forEach((o) => o.items.forEach((i) => apartados.add(i.id)));
-    return products.filter((p) => (cond === 'all' || p.condicion === cond || (cond === 'ocultos' && !p.activo) || (cond === 'agotados' && p.stock === 0) || (cond === 'apartados' && apartados.has(p.id)))
-      && (!t || `${p.nombre} ${p.categoria}`.toLowerCase().includes(t)));
-  }, [products, orders, q, cond]);
+    const min = Number(fil.min) || 0, max = Number(fil.max) || Infinity;
+    const r = products.filter((p) => {
+      if (cond === 'disponibles' && !(p.activo && p.stock > 0)) return false;
+      if (cond === 'apartados' && !apartados.has(p.id)) return false;
+      if (cond === 'agotados' && p.stock !== 0) return false;
+      if (cond === 'ocultos' && p.activo) return false;
+      if (cond === 'bajo' && !(p.stock > 0 && p.stock <= 2)) return false;
+      if (fil.condicion && p.condicion !== fil.condicion) return false;
+      if (fil.categoria && p.categoria !== fil.categoria) return false;
+      if (p.precio < min || p.precio > max) return false;
+      if (!palabras.length) return true;
+      // Busca en nombre, categoría, descripción, condición, precio y el código del producto (el de la etiqueta QR)
+      const texto = sinAcentos(`${p.nombre} ${p.categoria} ${p.descripcion} ${CONDITIONS[p.condicion]?.label} $${p.precio} ${p.id.slice(0, 8)}`);
+      return palabras.every((w) => texto.includes(w));
+    });
+    const orden = {
+      recientes: (a, b) => b.creado.localeCompare(a.creado), antiguos: (a, b) => a.creado.localeCompare(b.creado),
+      precio_asc: (a, b) => a.precio - b.precio, precio_desc: (a, b) => b.precio - a.precio,
+      nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es'), stock: (a, b) => b.stock - a.stock, vendidos: (a, b) => b.vendidos - a.vendidos,
+    }[fil.orden];
+    return orden ? r.sort(orden) : r;
+  }, [products, orders, q, cond, fil]);
   const valorInv = products.filter((p) => p.activo).reduce((s, p) => s + p.precio * p.stock, 0);
 
   // Productos con pedidos sin terminar: no se pueden borrar (el cliente está esperando su entrega)
@@ -127,16 +155,55 @@ export function Productos({ param, go }) {
         <div className="kpi"><small>Unidades en stock</small><b>{products.reduce((s, p) => s + (p.activo ? p.stock : 0), 0)}</b></div>
         <div className="kpi"><small>Valor de inventario</small><b>{money(valorInv)}</b></div>
       </div>
+      <div className="inv-buscar">
+        <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Buscar producto, precio o código…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar productos" /></label>
+        <button className={`btn ${verFiltros || nFiltros ? '' : 'ghost'} inv-filtros-btn`} onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros}>
+          <I.Filter size={18} /> Filtros{nFiltros > 0 && <b className="inv-badge">{nFiltros}</b>}
+        </button>
+      </div>
+      {verFiltros && (
+        <div className="inv-panel" role="region" aria-label="Filtros de inventario">
+          <div className="inv-grid">
+            <Field label="Categoría">
+              <select className="input" value={fil.categoria} onChange={(e) => setF('categoria')(e.target.value)}>
+                <option value="">Todas</option>{categorias.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Condición">
+              <select className="input" value={fil.condicion} onChange={(e) => setF('condicion')(e.target.value)}>
+                <option value="">Todas</option>{Object.entries(CONDITIONS).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Precio">
+              <div className="inv-rango">
+                <input className="input" inputMode="numeric" placeholder="Mín." value={fil.min} onChange={(e) => setF('min')(e.target.value.replace(/\D/g, '').slice(0, 7))} aria-label="Precio mínimo" />
+                <span>a</span>
+                <input className="input" inputMode="numeric" placeholder="Máx." value={fil.max} onChange={(e) => setF('max')(e.target.value.replace(/\D/g, '').slice(0, 7))} aria-label="Precio máximo" />
+              </div>
+            </Field>
+            <Field label="Ordenar por">
+              <select className="input" value={fil.orden} onChange={(e) => setF('orden')(e.target.value)}>
+                <option value="recientes">Más recientes</option><option value="antiguos">Más antiguos</option>
+                <option value="precio_asc">Precio: menor a mayor</option><option value="precio_desc">Precio: mayor a menor</option>
+                <option value="nombre">Nombre (A-Z)</option><option value="stock">Más piezas en stock</option><option value="vendidos">Más vendidos</option>
+              </select>
+            </Field>
+          </div>
+        </div>
+      )}
       <div className="toolbar">
-        <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Buscar producto" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar productos" /></label>
         {!selMode && <button className="btn" onClick={() => setEdit({ ...EMPTY })}><I.Plus size={18} /> Nuevo producto</button>}
         {!selMode && enCola.length > 0 && <button className="btn cola-btn" onClick={() => setVerCola(true)}><I.Qr size={18} /> Etiquetas por imprimir <b>{enCola.length}</b></button>}
         <button className={`btn ${selMode ? '' : 'ghost'}`} onClick={() => (selMode ? salirSel() : setSelMode(true))}>
           {selMode ? <><I.Close size={18} /> Terminar selección</> : <><I.Check size={18} /> Seleccionar</>}
         </button>
       </div>
-      <Chips label="Filtro" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' },
-        ...Object.entries(CONDITIONS).map(([value, c]) => ({ value, label: c.label })), { value: 'apartados', label: 'Apartados' }, { value: 'agotados', label: 'Agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
+      <Chips label="Estado" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' }, { value: 'disponibles', label: 'Disponibles' },
+        { value: 'apartados', label: 'Apartados' }, { value: 'bajo', label: 'Quedan pocas' }, { value: 'agotados', label: 'Vendidos / agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
+      <div className="inv-resultado">
+        <span><b>{list.length}</b> {list.length === 1 ? 'producto' : 'productos'}{list.length !== products.length && ` de ${products.length}`}</span>
+        {(q || cond !== 'all' || nFiltros > 0) && <button className="link small" onClick={limpiar}><I.Close size={14} /> Limpiar búsqueda y filtros</button>}
+      </div>
 
       {selMode && (
         <div className="sel-bar" role="region" aria-label="Productos seleccionados">
@@ -154,7 +221,7 @@ export function Productos({ param, go }) {
         </div>
       )}
 
-      {!list.length && <p className="muted pad">No hay productos con este filtro.</p>}
+      {!list.length && <p className="muted pad">No encontramos productos{q ? ` con “${q}”` : ''} con estos filtros. <button className="link inline" onClick={limpiar}>Limpiar filtros</button></p>}
       <ul className="prod-cards">
         {list.map((p) => (
           <li key={p.id}><button className={selMode && sel.has(p.id) ? 'picked' : ''} onClick={() => abrir(p)} aria-pressed={selMode ? sel.has(p.id) : undefined}>
