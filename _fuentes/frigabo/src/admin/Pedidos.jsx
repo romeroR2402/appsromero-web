@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ESTADOS, errMsg, fmtDateTime, fmtDay, money } from '../lib/db.js';
 import { cleanText } from '../security.js';
-import { Chips, ConditionBadge, Field, Img, Sheet, StatusPill } from '../components/UI.jsx';
+import { Chips, ConditionBadge, Field, Img, Sheet, StatusPill, SearchBox } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
 import { SeguimientoApartado } from './Seguimiento.jsx';
@@ -67,7 +67,7 @@ export function Pedidos({ go, param }) {
   return (
     <>
       <div className="toolbar">
-        <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Folio, nombre o teléfono" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar pedidos" /></label>
+        <SearchBox placeholder="Folio, nombre o teléfono" value={q} onChange={setQ} aria-label="Buscar pedidos" />
       </div>
       <Chips label="Filtro" options={FILTROS} value={filtro} onChange={setFiltro} />
       <div className="pedidos-bar">

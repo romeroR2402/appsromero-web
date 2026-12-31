@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errMsg, money } from '../lib/db.js';
 import { cleanText, formatClabe, isValidClabe, readJSON, writeJSON } from '../security.js';
-import { Field, Img, Qty, Sheet } from '../components/UI.jsx';
+import { Field, Img, Qty, Sheet, SearchBox } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin } from './data.jsx';
 
@@ -73,7 +73,7 @@ export function Vender() {
         </section>
         {!navigator.onLine && <p className="err-box"><I.Alert size={16} /> Sin internet: puedes armar el ticket, pero para cobrar necesitas conexión.</p>}
         <div className="pos-buscar">
-          <label className="pos-input"><I.Search size={18} /><input className="input" type="search" placeholder="Buscar producto…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar producto" /></label>
+          <SearchBox className="pos-input" inputClass="input" placeholder="Buscar producto…" value={q} onChange={setQ} aria-label="Buscar producto" />
           <button className="btn" onClick={() => setEscanear(true)}><I.Qr size={18} /> Escanear</button>
         </div>
         <button className="link pos-suelto-link" onClick={() => setSuelto(true)}><I.Plus size={14} /> Vender algo que no está en el inventario</button>

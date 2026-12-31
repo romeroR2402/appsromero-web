@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, CONDITIONS, errMsg, fmtDateTime, fmtDay, money, seQuitaEl } from '../lib/db.js';
 import { cleanText, prepareImage, readJSON, writeJSON } from '../security.js';
-import { Chips, ConditionBadge, Field, Img, Sheet } from '../components/UI.jsx';
+import { Chips, ConditionBadge, Field, Img, Sheet, SearchBox } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, subirMiniatura, useAdmin } from './data.jsx';
 import { EtiquetasSheet, QrDetalle } from './Etiquetas.jsx';
@@ -18,6 +18,14 @@ export function Productos({ param, go }) {
   const [cond, setCond] = useState(guardado.cond || 'all'); // estado rápido: all | disponibles | apartados | agotados | ocultos | bajo
   const [fil, setFil] = useState({ condicion: '', categoria: '', min: '', max: '', orden: 'recientes', ...guardado.fil });
   const [verFiltros, setVerFiltros] = useState(false);
+  // Barra de búsqueda fija: sombra cuando ya se despegó de su lugar al hacer scroll
+  const stickyRef = useRef(null);
+  const [pegado, setPegado] = useState(false);
+  useEffect(() => {
+    const el = stickyRef.current; if (!el) return;
+    const io = new IntersectionObserver(([en]) => setPegado(!en.isIntersecting), { rootMargin: `-${(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--m-top-h')) || 0) + 1}px 0px 0px 0px` });
+    io.observe(el); return () => io.disconnect();
+  }, []);
   useEffect(() => { sessionStorage.setItem('fg-adm-filtros', JSON.stringify({ q, cond, fil })); }, [q, cond, fil]);
   const setF = (k) => (v) => setFil((x) => ({ ...x, [k]: v }));
   const nFiltros = [fil.condicion, fil.categoria, fil.min, fil.max].filter(Boolean).length + (fil.orden !== 'recientes' ? 1 : 0);
@@ -155,42 +163,6 @@ export function Productos({ param, go }) {
         <div className="kpi"><small>Unidades en stock</small><b>{products.reduce((s, p) => s + (p.activo ? p.stock : 0), 0)}</b></div>
         <div className="kpi"><small>Valor de inventario</small><b>{money(valorInv)}</b></div>
       </div>
-      <div className="inv-buscar">
-        <label className="search-input"><I.Search size={18} /><input type="search" placeholder="Buscar producto, precio o código…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar productos" /></label>
-        <button className={`btn ${verFiltros || nFiltros ? '' : 'ghost'} inv-filtros-btn`} onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros}>
-          <I.Filter size={18} /> Filtros{nFiltros > 0 && <b className="inv-badge">{nFiltros}</b>}
-        </button>
-      </div>
-      {verFiltros && (
-        <div className="inv-panel" role="region" aria-label="Filtros de inventario">
-          <div className="inv-grid">
-            <Field label="Categoría">
-              <select className="input" value={fil.categoria} onChange={(e) => setF('categoria')(e.target.value)}>
-                <option value="">Todas</option>{categorias.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <Field label="Condición">
-              <select className="input" value={fil.condicion} onChange={(e) => setF('condicion')(e.target.value)}>
-                <option value="">Todas</option>{Object.entries(CONDITIONS).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
-              </select>
-            </Field>
-            <Field label="Precio">
-              <div className="inv-rango">
-                <input className="input" inputMode="numeric" placeholder="Mín." value={fil.min} onChange={(e) => setF('min')(e.target.value.replace(/\D/g, '').slice(0, 7))} aria-label="Precio mínimo" />
-                <span>a</span>
-                <input className="input" inputMode="numeric" placeholder="Máx." value={fil.max} onChange={(e) => setF('max')(e.target.value.replace(/\D/g, '').slice(0, 7))} aria-label="Precio máximo" />
-              </div>
-            </Field>
-            <Field label="Ordenar por">
-              <select className="input" value={fil.orden} onChange={(e) => setF('orden')(e.target.value)}>
-                <option value="recientes">Más recientes</option><option value="antiguos">Más antiguos</option>
-                <option value="precio_asc">Precio: menor a mayor</option><option value="precio_desc">Precio: mayor a menor</option>
-                <option value="nombre">Nombre (A-Z)</option><option value="stock">Más piezas en stock</option><option value="vendidos">Más vendidos</option>
-              </select>
-            </Field>
-          </div>
-        </div>
-      )}
       <div className="toolbar">
         {!selMode && <button className="btn" onClick={() => setEdit({ ...EMPTY })}><I.Plus size={18} /> Nuevo producto</button>}
         {!selMode && enCola.length > 0 && <button className="btn cola-btn" onClick={() => setVerCola(true)}><I.Qr size={18} /> Etiquetas por imprimir <b>{enCola.length}</b></button>}
@@ -198,15 +170,54 @@ export function Productos({ param, go }) {
           {selMode ? <><I.Close size={18} /> Terminar selección</> : <><I.Check size={18} /> Seleccionar</>}
         </button>
       </div>
-      <Chips label="Estado" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' }, { value: 'disponibles', label: 'Disponibles' },
-        { value: 'apartados', label: 'Apartados' }, { value: 'bajo', label: 'Quedan pocas' }, { value: 'agotados', label: 'Vendidos / agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
-      <div className="inv-resultado">
-        <span><b>{list.length}</b> {list.length === 1 ? 'producto' : 'productos'}{list.length !== products.length && ` de ${products.length}`}</span>
-        {(q || cond !== 'all' || nFiltros > 0) && <button className="link small" onClick={limpiar}><I.Close size={14} /> Limpiar búsqueda y filtros</button>}
+      <div ref={stickyRef} className="inv-centinela" aria-hidden="true" />
+      <div className={`inv-sticky ${pegado ? 'pegado' : ''}`}>
+        <div className="inv-buscar">
+          <SearchBox placeholder="Buscar producto, precio o código…" value={q} onChange={setQ} aria-label="Buscar productos" />
+          <button className={`btn ${verFiltros || nFiltros ? '' : 'ghost'} inv-filtros-btn`} onClick={() => setVerFiltros((v) => !v)} aria-expanded={verFiltros}>
+            <I.Filter size={18} /> Filtros{nFiltros > 0 && <b className="inv-badge">{nFiltros}</b>}
+          </button>
+        </div>
+        {verFiltros && (
+          <div className="inv-panel" role="region" aria-label="Filtros de inventario">
+            <div className="inv-grid">
+              <Field label="Categoría">
+                <select className="input" value={fil.categoria} onChange={(e) => setF('categoria')(e.target.value)}>
+                  <option value="">Todas</option>{categorias.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </Field>
+              <Field label="Condición">
+                <select className="input" value={fil.condicion} onChange={(e) => setF('condicion')(e.target.value)}>
+                  <option value="">Todas</option>{Object.entries(CONDITIONS).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Precio">
+                <div className="inv-rango">
+                  <input className="input" inputMode="numeric" placeholder="Mín." value={fil.min} onChange={(e) => setF('min')(e.target.value.replace(/\D/g, '').slice(0, 7))} aria-label="Precio mínimo" />
+                  <span>a</span>
+                  <input className="input" inputMode="numeric" placeholder="Máx." value={fil.max} onChange={(e) => setF('max')(e.target.value.replace(/\D/g, '').slice(0, 7))} aria-label="Precio máximo" />
+                </div>
+              </Field>
+              <Field label="Ordenar por">
+                <select className="input" value={fil.orden} onChange={(e) => setF('orden')(e.target.value)}>
+                  <option value="recientes">Más recientes</option><option value="antiguos">Más antiguos</option>
+                  <option value="precio_asc">Precio: menor a mayor</option><option value="precio_desc">Precio: mayor a menor</option>
+                  <option value="nombre">Nombre (A-Z)</option><option value="stock">Más piezas en stock</option><option value="vendidos">Más vendidos</option>
+                </select>
+              </Field>
+            </div>
+            <button type="button" className="btn full inv-listo" onClick={() => setVerFiltros(false)}>Ver {list.length} {list.length === 1 ? 'producto' : 'productos'}</button>
+          </div>
+        )}
+        <Chips label="Estado" value={cond} onChange={setCond} options={[{ value: 'all', label: 'Todos' }, { value: 'disponibles', label: 'Disponibles' },
+          { value: 'apartados', label: 'Apartados' }, { value: 'bajo', label: 'Quedan pocas' }, { value: 'agotados', label: 'Vendidos / agotados' }, { value: 'ocultos', label: 'Ocultos' }]} />
+        <div className="inv-resultado">
+          <span><b>{list.length}</b> {list.length === 1 ? 'producto' : 'productos'}{list.length !== products.length && ` de ${products.length}`}</span>
+          {(q || cond !== 'all' || nFiltros > 0) && <button className="link small" onClick={limpiar}><I.Close size={14} /> Limpiar búsqueda y filtros</button>}
+        </div>
       </div>
-
       {selMode && (
-        <div className="sel-bar" role="region" aria-label="Productos seleccionados">
+        <div className="sel-bar inv-selbar" role="region" aria-label="Productos seleccionados">
           <label className="check sel-all">
             <input type="checkbox" checked={todosVisiblesSel} onChange={toggleTodos} />
             <span>{todosVisiblesSel ? 'Quitar todos' : `Seleccionar todos (${list.length})`}</span>

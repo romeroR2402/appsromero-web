@@ -703,3 +703,11 @@ html[data-tema="navidad"] .app { background: transparent; }
 }
 .pz-sec { margin-top: 18px; }
 .pz-mini small { display: block; }
+
+/* Buscador: botón de borrar de tamaño de dedo */
+.has-clear input[type="search"]::-webkit-search-cancel-button,
+.has-clear input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.search-clear { flex: none; width: 40px; height: 40px; margin: -2px 0; border: 0; border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-2); color: var(--ink-2); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.search-clear:active { background: var(--surface-3); transform: scale(.94); }
+.search-clear:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

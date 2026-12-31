@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CASO_ESTADOS, CASO_TIPOS, SOLICITUD_ESTADOS, SOLICITUD_TIPOS, errMsg, fmtDateTime, money } from '../lib/db.js';
 import { cleanText, formatClabe, isValidClabe, isValidEmail, onlyDigits } from '../security.js';
-import { CasoPill, Chips, Field, Sheet } from '../components/UI.jsx';
+import { CasoPill, Chips, Field, Sheet, SearchBox } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { sb, useAdmin, VENTA } from './data.jsx';
 import { TEMAS, temaActivo } from '../lib/temas.js';
@@ -27,7 +27,7 @@ export function Clientes() {
         <div className="kpi"><small>Clientes</small><b>{rows.length}</b></div>
         <div className="kpi"><small>Compran más de una vez</small><b>{recurrentes}</b></div>
       </div>
-      <div className="toolbar"><label className="search-input"><I.Search size={18} /><input type="search" placeholder="Nombre, teléfono o correo" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar clientes" /></label></div>
+      <div className="toolbar"><SearchBox placeholder="Nombre, teléfono o correo" value={q} onChange={setQ} aria-label="Buscar clientes" /></div>
       {!rows.length ? <p className="muted pad">Aún no hay clientes registrados.</p> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>Cliente</th><th>WhatsApp</th><th className="num">Pedidos</th><th className="num">Gastado</th><th>Último pedido</th><th>Promociones</th></tr></thead>

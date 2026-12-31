@@ -2,7 +2,7 @@ import { OpinionesTienda } from './Opiniones.jsx';
 import { useMemo, useState } from 'react';
 import { CATEGORIES, CONDITIONS, money } from '../lib/db.js';
 import { useStore } from './store.jsx';
-import { Chips, ConditionBadge, Empty, Header, Img, LogoMark, Sheet, Spinner, Wordmark } from '../components/UI.jsx';
+import { Chips, ConditionBadge, Empty, Header, Img, LogoMark, Sheet, Spinner, Wordmark, SearchBox } from '../components/UI.jsx';
 import * as I from '../components/Icons.jsx';
 import { InstalarCard } from './Instalar.jsx';
 import { datosTema, temaActivo } from '../lib/temas.js';
@@ -198,12 +198,10 @@ export function SearchScreen({ go, back, initial = '' }) {
     <div className="screen">
       <form className="search-bar" role="search" onSubmit={(e) => { e.preventDefault(); run(q); }}>
         <button type="button" className="icon-btn" aria-label="Regresar" onClick={back}><I.Back /></button>
-        <label className="search-input">
-          <I.Search size={18} />
-          <input autoFocus type="search" enterKeyHint="search" maxLength={60} placeholder="Busca audífonos, tenis…" value={q}
-            onChange={(e) => { setQ(e.target.value); if (!e.target.value) setSubmitted(''); }} aria-label="Buscar" />
+        <SearchBox autoFocus maxLength={60} placeholder="Busca audífonos, tenis…" value={q}
+          onChange={(v) => { setQ(v); if (!v) setSubmitted(''); }} aria-label="Buscar">
           <button type="button" className="icon-btn sm" aria-label="Filtros" onClick={() => setOpen(true)}><I.Filter size={18} /></button>
-        </label>
+        </SearchBox>
       </form>
       {!submitted ? (<>
         <div className="section-head"><h2>Recientes</h2>{recent.length > 0 && <button className="link" onClick={() => setRecent([])}>Borrar todo</button>}</div>

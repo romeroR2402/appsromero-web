@@ -121,3 +121,22 @@ export function Field({ label, error, children, hint }) {
     </div>
   );
 }
+
+// Buscador con botón grande para borrar (la "x" nativa del navegador es muy pequeña para el dedo)
+export function SearchBox({ value, onChange, className = 'search-input', inputClass, children, autoFocus, ...rest }) {
+  const ref = useRef(null);
+  return (
+    <label className={`${className} has-clear`}>
+      <I.Search size={18} />
+      <input ref={ref} className={inputClass} type="search" enterKeyHint="search" autoFocus={autoFocus} value={value}
+        onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} {...rest} />
+      {value && (
+        <button type="button" className="search-clear" aria-label="Borrar lo escrito"
+          onClick={(e) => { e.preventDefault(); onChange(''); ref.current?.focus(); }}>
+          <I.Close size={18} />
+        </button>
+      )}
+      {children}
+    </label>
+  );
+}

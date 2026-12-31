@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errMsg } from '../lib/db.js';
 import { isValidEmail } from '../security.js';
 import { LogoMark, Sheet, Spinner, Wordmark, Field } from '../components/UI.jsx';
@@ -146,6 +146,12 @@ function PasosInstalar({ open, onClose, ios }) {
 
 function Shell() {
   const [ruta, setRuta] = useState(() => decodeURIComponent(location.hash.replace('#', '')) || 'resumen');
+  const mTopRef = useRef(null);
+  useEffect(() => {
+    const el = mTopRef.current; if (!el) return;
+    const set = () => document.documentElement.style.setProperty('--m-top-h', `${el.offsetHeight}px`);
+    set(); const ro = new ResizeObserver(set); ro.observe(el); return () => ro.disconnect();
+  }, []);
   const [tab, param] = [ruta.split('/')[0], ruta.split('/').slice(1).join('/')];
   const setTab = setRuta;
   const [mas, setMas] = useState(false);
@@ -184,7 +190,7 @@ function Shell() {
       </aside>
 
       {/* Encabezado compacto en celular */}
-      <header className="m-top">
+      <header className="m-top" ref={mTopRef}>
         <LogoMark size={34} />
         <h1>{NAV.find((n) => n.k === tab)?.label}</h1>
         <button className="icon-btn" aria-label="Actualizar" onClick={refresh}><I.Refresh size={20} /></button>
